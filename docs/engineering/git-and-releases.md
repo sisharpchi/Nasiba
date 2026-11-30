@@ -14,14 +14,14 @@ Nasiba's default branch is `main`. Create a separate branch from the latest `mai
 - Proposed GitHub ruleset for `main`: require PRs, passing checks, and resolved review threads, and use squash merge. Assign reviewers by area once team members are named.
 - The founder decides when to distribute the pilot build or publish the landing page. Record the OpenSpec change, verification evidence, active settings, and rollback action in the release notes.
 
-## GitHub Actions Plan
+## GitHub Actions
 
 | Check | When | Evidence |
 | --- | --- | --- |
-| OpenSpec | On documentation or specification changes and on `main` | `validate --all --strict` with pinned OpenSpec 2.2.0 |
-| Flutter | Once the mobile project and toolchain exist | Formatting checks, analysis, tests, and pickup verification on a pilot device |
-| .NET 10 | Once the backend exists | Restore, build, and tests, including integration coverage for inventory, online payment and refund events, pickup timing, and concurrent orders |
-| React | Once the landing page exists | Lockfile-based install, lint, test, build, and browser smoke test |
+| OpenSpec | Every PR targeting `main` and every push to `main` | The `OpenSpec` job in [CI](../../.github/workflows/ci.yml) runs `validate --all --strict` with OpenSpec 2.2.0. |
+| Flutter/Dart | Add with the mobile project and pinned SDK | Locked dependencies, Dart formatting, generated-file checks where applicable, `flutter analyze`, `flutter test --coverage`, and an Android debug build. Device pickup checks remain part of pilot verification. |
+| .NET 10 | Add with the backend solution and test projects | Restore with the project's SDK, `dotnet format --verify-no-changes`, Release build, and tests. Run inventory, payment and refund, pickup timing, and concurrency integration tests with their test dependencies as they are added. |
+| React | Add with the landing page and lockfile | Frozen or immutable install using the repository's package manager, lint, formatting and type checks where applicable, tests, production build, and browser smoke test. |
 | Pilot release | When a pilot build is ready | Field checks for both offer types and release approval |
 
-Add each check by its exact job name to the GitHub ruleset once the job runs successfully. Use test fixtures without real credentials or customer data.
+Track the three application jobs in [issue #2](https://github.com/sisharpchi/Nasiba/issues/2). Each application PR that adds its entry point should add a working CI job for that project. Record the first passing PR run and exact job name before making that check required. Use test fixtures without real credentials or customer data.
