@@ -12,7 +12,7 @@ Branch staff or an authorized operator SHALL be able to suspend an unsafe, expir
 
 #### Scenario: Damaged packaging
 - **WHEN** staff suspend a kefir batch with a ready reservation because the packaging is damaged
-- **THEN** the offer closes, the reservation is cancelled, the reason is recorded, and the customer is notified
+- **THEN** the offer closes, the paid reservation is cancelled and sent for refund handling, the reason is recorded, and the customer is notified
 
 #### Scenario: Safe window closes
 - **WHEN** the 20:00 test cutoff is reached

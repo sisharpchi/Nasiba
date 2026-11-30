@@ -4,6 +4,7 @@ context: |
   Nasiba is an Uzbekistan pickup marketplace for individual discounted food and Surprise Bags.
   Both offer types are in the MVP. Flutter/Dart mobile, .NET 10 backend, React public landing.
   Codex prepares specs, plans, implementation and reviews with the founder.
+  Customers reserve before paying online. Branches publish a dated daily pickup window.
   Product scope and policies: docs/SPEC.md and docs/DECISIONS.md.
   Pilot setup and release evidence: docs/PILOT.md and docs/engineering/testing.md.
   Write repository documentation and OpenSpec artifacts in English.
@@ -15,8 +16,8 @@ rules:
     - Distinguish approved scope from proposed pilot settings.
   specs:
     - Use observable behavior, mandatory language and specific scenarios.
-    - Cover stock, cross-offer allocation, expiry and branch access where applicable.
+    - Cover stock, cross-offer allocation, expiry, payment and pickup timing, and branch access where applicable.
   design:
     - Record workflow, exceptions, responsible role and relevant decision references.
   tasks:
-    - Group work by GitHub issue with owner, dependencies and verification evidence.
+    - Group related tasks and link each tracked GitHub issue with its owner, dependencies, and verification evidence.

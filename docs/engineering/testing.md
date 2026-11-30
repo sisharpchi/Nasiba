@@ -1,13 +1,13 @@
 # Testing and Acceptance
 
-Link every OpenSpec scenario to an automated test or a recorded manual check. Automate inventory, reservation, pickup code, and cutoff rules. Use cases such as 3 kefir units, 4 bags, and a fixed timestamp in test data. Use controlled time for scenarios involving opening hours.
+Link every OpenSpec scenario to an automated test or a recorded manual check. Automate inventory, reservation, payment, refund, pickup QR, and cutoff rules. Use cases such as 3 kefir units, 4 bags, and a fixed timestamp in test data. Use controlled time for scenarios involving opening hours.
 
 | Area | Required evidence |
 | --- | --- |
-| Backend | Concurrent attempts to reserve the last unit, all-or-nothing reservation of multiple lines, request retry, allocation shared between offer types, branch permissions, cutoff, and repeated handover |
-| Flutter | Both card types and filters, location denied, price and stock changes, pickup code visibility once ready, connection loss, small screens, and long text |
-| Partner shift | Staff publish both offer types, hand over a reservation using its code, pause an unsafe batch, and cannot see another branch's reservations |
+| Backend | Concurrent attempts to reserve the last unit, all-or-nothing reservation of multiple lines, request retry, allocation shared between offer types, branch permissions, duplicate or late payment confirmations, refund reconciliation, dated pickup windows, cutoff, and repeated handover |
+| Flutter | Both card types and filters, location denied, price and stock changes, payment status, dated pickup windows, QR visibility from reservation creation and the same QR through payment and readiness, connection loss, small screens, and long text |
+| Partner shift | Staff publish both offer types, scan the QR from the customer's phone and hand over a paid, ready reservation, pause an unsafe batch, and cannot see another branch's reservations |
 | React | Mobile and desktop widths, both offer types, keyboard access and focus, live call to action, and no download link until one is available |
-| Pilot | Packages, storage, register price and receipt, ready notification, delays, missed pickups, and the quality incident procedure during a trial shift |
+| Pilot | Packages, storage, online payment and receipt, refund, readiness for the displayed pickup window, delays, missed pickups, and the quality incident procedure during a trial shift |
 
-Record the commands, results, and limitations in the PR. Run concurrent reservation tests in an environment that exercises shared inventory state. In a two-device test, follow one reservation in the customer app and the branch queue at the same time.
+Record the commands, results, and limitations in the PR. Run concurrent reservation tests in an environment that exercises shared inventory state. In a two-device test, open the reservation QR on the customer device and scan it on the staff device. Verify that unpaid and unready scans are rejected and that a collected reservation cannot be redeemed again.

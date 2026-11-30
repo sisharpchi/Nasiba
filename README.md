@@ -13,4 +13,4 @@ Nasiba helps people reserve discounted food from nearby stores and cafés and pi
 | [Contribution guide](CONTRIBUTING.md) · [Codex instructions](AGENTS.md) | OpenSpec, issues, pull requests, and verification |
 | [First OpenSpec change](openspec/changes/launch-nasiba-mvp/proposal.md) | MVP requirements and implementation tasks |
 
-**Status.** Planning. The mobile app uses Flutter/Dart, the backend uses .NET 10, and the public landing page uses React. Customers reserve through the mobile app. The public site explains how Nasiba works and directs customers and partners to the relevant next step.
+**Status.** Planning. The mobile app uses Flutter/Dart, the backend uses .NET 10, and the public landing page uses React. Customers reserve through the mobile app, pay online, and show the in-app pickup QR code for branch staff to scan during the published pickup window. The public site explains how Nasiba works and directs customers and partners to the relevant next step.

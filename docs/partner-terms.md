@@ -1,15 +1,16 @@
 # Draft Pilot Partner Terms
 
-Record the parties, pickup times, and payment terms using D05, D07, D08, and D10 in the [decision log](DECISIONS.md).
+Record the parties, pickup times, and payment terms using D05, D07, D08, D10, D13, D14, and D15 in the [decision log](DECISIONS.md).
 
 | Term | Working agreement |
 | --- | --- |
-| Partner and branch | Record the legal name, branch address, shift lead, backup contact, and pickup location. Agree on times and categories for each branch. |
-| Listings and prices | The branch provides product name, expiry, quantity, price, and bag category. It must be able to substantiate any reference price. The register price must match the confirmed reservation price. |
+| Partner and branch | Record the legal name, branch address, shift lead, backup contact, and pickup location. Agree on categories for each branch. Staff publish the date and exact start and end time for daily pickup before customers reserve. |
+| Listings and prices | The branch provides product name, expiry, quantity, price, and bag category. It must be able to substantiate any reference price. The online amount must match the reserved total. |
 | Inventory | Staff physically set aside units allocated to Nasiba. Each unit counts toward either an individual offer or a bag at any given time. |
 | Food and bags | The branch is responsible for expiry, packaging, storage, and allergen procedures. Keep package information visible to the customer. Bag listings explain that contents vary and provide available allergen information. |
-| Payment | Under the proposed pilot flow, the customer pays at the register and receives the applicable receipt. The parties agree in writing on the fiscal seller, settlement, and platform fees before sales begin. |
-| Delays and cancellations | Record confirmation and pickup windows, notifications, customer cancellation terms, and how staff recheck inventory after missed pickups. |
+| Payment | The customer reserves first and pays online. The parties agree in writing on receipt issuance, the fiscal seller, settlement, refund handling, and platform fees before sales begin. |
+| Pickup verification | During the published window, branch staff scan the QR code shown in the customer’s app and verify that the reservation is paid, ready, and eligible for handover. |
+| Delays and cancellations | Record the payment hold and preparation deadlines, notifications, customer cancellation terms, and rechecks after missed pickups. If the branch cannot honor a paid reservation in its published window, notify the customer and process the cancellation and refund. |
 | Complaints and suspension | Establish one customer contact channel. The branch pauses an offer when it identifies a suspected issue. The Nasiba operator identifies affected reservations and oversees notifications. Agree with the seller on refunds and dispute handling. |
 | Results and closure | Review reservations, collections, exceptions, and additional staff time. If the pilot ends, assign responsibility for active reservations and customer communications. |
 
