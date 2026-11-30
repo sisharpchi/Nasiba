@@ -1,0 +1,25 @@
+# Nasiba Design Profile
+
+Initial direction. The proposed UI language is Uzbek in Latin script. The brand should feel warm, local, and clear. Nasiba helps people reserve discounted food nearby and pick it up. The proposed visual direction uses a warm neutral background, dark green for primary actions, and real product photography. Review type, colors, and the logo in the mockups.
+
+## Flutter Mobile Screens
+
+| Screen | Primary purpose | Required states |
+| --- | --- | --- |
+| Nearby offers | List and map, Individual Item and Surprise Bag filters, area, and distance | Loading, empty results, location denied, and offline |
+| Offer details | Price, reservable quantity, branch, expiry or pickup, and applicable allergen information | Quantity changed, offer closed, and map unavailable |
+| Reservations | Quantity, branch, status, cancellation, and code and directions once ready | Awaiting confirmation, ready, cancelled, expired, and collected |
+| Partner area | Publish an offer, view the queue, prepare reservations, verify codes, and report issues | Product missing from catalog, sold out, wrong branch, and expired code |
+
+Prioritize name, price, distance, availability, and the relevant time on offer cards. Use text alongside color to communicate status. Provide a list, address, and directions alongside the map. Use the reservation status to tell customers to wait for confirmation before heading to the branch. Show the address again on the reservation confirmation whenever the customer switches branches.
+
+## Public React Landing Page
+
+- Draft headline: **Reserve discounted food from a nearby store.**
+- Use two realistic offer examples to explain how Individual Items and Surprise Bags work.
+- Explain the three steps: find an offer, reserve it, and pick it up.
+- Show confirmed pilot coverage and contact details. If the app is pending release, state the pilot status.
+- Partner call to action: **Become a partner.** Link it to the live contact channel.
+- Check readability on mobile, keyboard access, visible focus, text contrast, and descriptive links. Use genuine partner logos, correct branch information, and substantiated discount figures.
+
+Review both offer cards, reservation states, and the mobile and desktop landing page mockups before implementation. The English copy above describes the intended content for localization.
