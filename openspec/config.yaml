@@ -21,3 +21,4 @@ rules:
     - Record workflow, exceptions, responsible role and relevant decision references.
   tasks:
     - Group related tasks and link each tracked GitHub issue with its owner, dependencies, and verification evidence.
+    - Use one type/task-name branch per task with a descriptive PR to main. GitHub deletes merged head branches.
