@@ -17,5 +17,6 @@
 | D13 | Agreed | For both offer types, the customer reserves first and then pays online in the app. Payment is required for pickup. | Founder |
 | D14 | Agreed | Each branch sets its daily pickup window with a specific date, start time, and end time. Customers see the window before reserving. | Founder |
 | D15 | Agreed | Creating a reservation generates a pickup QR code in the customer app. At pickup, the customer opens the reservation and branch staff scan the QR code to verify the order before handover. | Founder |
+| D16 | Agreed | Each task uses a separate `<type>/<task-name>` branch, pushed to `origin` with a descriptive PR to `main`. GitHub deletes the PR head branch after merge. | Founder |
 
 OpenSpec scenarios may use example values for proposed or open settings. Record the relevant decision and supporting evidence here before applying those settings to real sales.

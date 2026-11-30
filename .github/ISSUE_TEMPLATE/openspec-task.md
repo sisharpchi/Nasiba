@@ -1,6 +1,6 @@
 ---
 name: OpenSpec task
-about: Complete one task group in a Nasiba change
+about: Track one task in a Nasiba change
 title: ""
 labels: ""
 assignees: ""
@@ -8,7 +8,7 @@ assignees: ""
 
 ## OpenSpec Change and Task Group
 
-For example, launch-nasiba-mvp · G2.
+For example, launch-nasiba-mvp · G2 · 2.2.
 
 ## Outcome
 
@@ -18,6 +18,11 @@ What will a customer or another role be able to do when this issue is complete?
 
 - Prior issue or decision
 - Responsible role or assignee
+
+## Delivery
+
+- Suggested branch: `<type>/<task-name>`, for example `feat/branch-pickup-windows`
+- Push the task branch and open a PR to `main` with the issue, description, and verification evidence. GitHub deletes the head branch after merge.
 
 ## Acceptance Criteria
 

@@ -1,6 +1,13 @@
 # GitHub Issues, Pull Requests, and Releases
 
-Nasiba's default branch is `main`. Use a short-lived branch per issue, such as `42-batch-offers`. Keep each PR focused on one outcome. If the issue needs multiple PRs, record their order in the issue. Link the issue from the corresponding task in `tasks.md` once assigned.
+Nasiba's default branch is `main`. Create a separate branch from the latest `main` for each task. Link the issue from the corresponding task in `tasks.md` once assigned.
+
+## Branch, Push, and Review
+
+1. Name the branch `<type>/<task-name>`. Use a short lowercase task name with hyphens. Choose a prefix that describes the work, such as `feat/online-payment-qr-pickup`, `fix/expired-pickup-qr`, `docs/task-branch-workflow`, `test/shared-inventory`, `chore/development-toolchain`, `refactor/payment-state`, or `ci/github-actions-checks`.
+2. Push the task branch to `origin` and open a pull request into `main`. Keep each PR focused on one task. If a task needs multiple PRs, record their order in the issue.
+3. Describe why the change is needed, what changed, and how it was verified. Use the PR template and note any outstanding checks.
+4. After review and required checks, squash merge and confirm the head branch was deleted by GitHub's **Automatically delete head branches** setting. If GitHub retains the branch, check for other open PRs that still use it before removing it. [GitHub branch cleanup](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-the-automatic-deletion-of-branches)
 
 - Use Conventional Commits for PR titles, for example `feat: reserve offers for pickup`.
 - Use `Closes #N` when the PR completes the issue. Use a regular reference for partial work. Attach verification evidence and UI screenshots when applicable.

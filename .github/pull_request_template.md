@@ -1,11 +1,12 @@
 ## Work
 
-- Issue or related PR
-- OpenSpec change and task group
+- Issue (`Closes #N` for completed work, `Refs #N` for partial work)
+- OpenSpec change and task group, if applicable
+- Task branch (`<type>/<task-name>`)
 
 ## Change
 
-Describe the observable behavior or documentation that changed.
+Explain why the task is needed and describe the observable behavior or documentation that changed.
 
 ## Verification
 
@@ -16,5 +17,8 @@ Describe the observable behavior or documentation that changed.
 
 ## Completion
 
-- [ ] Completed task checkboxes are marked.
+- [ ] The task has its own branch and the PR targets `main`.
+- [ ] Completed task checkboxes are marked, if applicable.
 - [ ] Relevant documentation and decision entries have been updated for any rule changes.
+
+After merge, GitHub deletes the task branch.
