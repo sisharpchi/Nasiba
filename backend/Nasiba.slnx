@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Nasiba.Inventory/Nasiba.Inventory.csproj" />
+  <Project Path="Nasiba.Inventory.Tests/Nasiba.Inventory.Tests.csproj" />
+</Solution>

@@ -9,7 +9,7 @@ G identifies an OpenSpec task group. Each numbered task links to its GitHub issu
 
 ## 2. G2 · Branches, Offers, and Inventory Allocation — backend / partner workflow
 
-- [ ] 2.1 [#3](https://github.com/sisharpchi/Nasiba/issues/3) — Test batches, bags, branch permissions, and transfers of shared units. Coverage: branch-offers, offer-inventory, and pilot-operations.
+- [x] 2.1 [#3](https://github.com/sisharpchi/Nasiba/issues/3) — Test batches, bags, branch permissions, and transfers of shared units. Coverage: [branch-offers, offer-inventory, and pilot-operations](../../../docs/engineering/testing.md#branch-inventory-tests).
 - [ ] 2.2 [#4](https://github.com/sisharpchi/Nasiba/issues/4) — Implement branch setup, daily pickup scheduling, and publishing, editing, and pausing both offer types. Evidence: 20 total units with 3 allocated, 4 bags, separate expiry dates, and a transfer that reduces the individual allocation from 3 to 2.
 - [ ] 2.3 [#5](https://github.com/sisharpchi/Nasiba/issues/5) — Verify the partner listing and inventory update screen or other surface agreed in D06. Evidence: refrigerated allocation, cross-branch access denial, and adding an unknown barcode to the catalog, and staff publishing a dated pickup window. Depends on 2.2 and D06.
 
