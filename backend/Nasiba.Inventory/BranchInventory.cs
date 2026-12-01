@@ -6,43 +6,199 @@ public sealed record BatchAvailability(int Total, int Available, int Reserved, d
 
 public sealed record BagAvailability(int Available, decimal UnitPrice);
 
-public sealed class BranchInventory(IEnumerable<Guid> assignedStaff)
+public sealed class BranchInventory
 {
-    private readonly HashSet<Guid> staff = [.. assignedStaff];
+    private readonly BranchProfile branch;
+    private readonly TimeProvider clock;
+    private readonly HashSet<Guid> staff;
     private readonly Lock inventoryLock = new();
-    private readonly Dictionary<BatchKey, BatchAvailability> batches = new();
-    private readonly Dictionary<Guid, BagAvailability> bags = new();
+    private readonly Dictionary<DateOnly, (TimeOnly Opens, TimeOnly Closes)> openingHours = new();
+    private readonly Dictionary<DateOnly, PickupWindow> pickupWindows = new();
+    private readonly Dictionary<BatchKey, PublishedBatch> batches = new();
+    private readonly Dictionary<Guid, PublishedBag> bags = new();
     private readonly Dictionary<(BatchKey Batch, Guid Bag), int> transferredUnits = new();
+    private readonly List<OfferChange> offerChanges = new();
 
-    public void PublishBatch(Guid staffId, BatchKey batch, int total, int allocated, decimal unitPrice)
+    public BranchInventory(BranchProfile branch, IEnumerable<Guid> assignedStaff, TimeProvider? clock = null)
+    {
+        ArgumentOutOfRangeException.ThrowIfEqual(branch.Id, Guid.Empty);
+        ArgumentException.ThrowIfNullOrWhiteSpace(branch.Name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(branch.Address);
+        ArgumentNullException.ThrowIfNull(branch.TimeZone);
+        this.branch = branch;
+        this.clock = clock ?? TimeProvider.System;
+        staff = [.. assignedStaff];
+    }
+
+    public void SetOpeningHours(Guid staffId, DateOnly date, TimeOnly opens, TimeOnly closes)
+    {
+        RequireAssignedStaff(staffId);
+        ArgumentOutOfRangeException.ThrowIfEqual(date, default);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(opens, closes);
+        lock (inventoryLock)
+        {
+            if (pickupWindows.TryGetValue(date, out var window) && (window.Start < opens || window.End > closes))
+            {
+                throw new ArgumentException("Opening hours must contain the published pickup window.");
+            }
+
+            openingHours[date] = (opens, closes);
+        }
+    }
+
+    public void PublishPickupWindow(Guid staffId, PickupWindow window)
+    {
+        RequireAssignedStaff(staffId);
+        lock (inventoryLock)
+        {
+            if (window.Start >= window.End ||
+                !openingHours.TryGetValue(window.Date, out var hours) ||
+                window.Start < hours.Opens || window.End > hours.Closes)
+            {
+                throw new ArgumentException("Pickup must have a start and end on the same date within branch hours.", nameof(window));
+            }
+
+            pickupWindows[window.Date] = window;
+        }
+    }
+
+    public void PublishBatch(Guid staffId, BatchKey batch, OfferDetails details, int total, int allocated, decimal unitPrice)
     {
         RequireAssignedStaff(staffId);
         ArgumentException.ThrowIfNullOrWhiteSpace(batch.Barcode);
         ArgumentOutOfRangeException.ThrowIfEqual(batch.ExpiryDate, default);
-        ArgumentOutOfRangeException.ThrowIfNegative(total);
-        ArgumentOutOfRangeException.ThrowIfNegative(allocated);
+        ValidateStock(allocated, unitPrice);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(allocated, total);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(unitPrice);
-
         lock (inventoryLock)
         {
-            batches.Add(batch, new BatchAvailability(total, allocated, 0, unitPrice));
+            RequireEligibleOffer(details, batch.ExpiryDate);
+            var publication = new PublishedBatch(details, new BatchAvailability(total, allocated, 0, unitPrice));
+            batches.Add(batch, publication);
+            RecordBatchChange(staffId, batch, publication);
         }
     }
 
-    public Guid PublishBags(Guid staffId, int prepared, decimal unitPrice)
+    public void EditBatch(Guid staffId, BatchKey batch, OfferDetails details, int total, int allocated, decimal unitPrice)
     {
         RequireAssignedStaff(staffId);
-        ArgumentOutOfRangeException.ThrowIfNegative(prepared);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(unitPrice);
+        ValidateStock(allocated, unitPrice);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(allocated, total);
+        lock (inventoryLock)
+        {
+            var previous = batches[batch];
+            ArgumentOutOfRangeException.ThrowIfLessThan(allocated, previous.Stock.Reserved);
+            var transferred = transferredUnits.Where(entry => entry.Key.Batch == batch).Sum(entry => entry.Value);
+            if (transferred > total - allocated)
+            {
+                throw new ArgumentOutOfRangeException(nameof(total), "Total stock must cover both allocations.");
+            }
 
+            RequireEligibleOffer(details, batch.ExpiryDate);
+            var publication = previous with
+            {
+                Details = details,
+                Stock = new BatchAvailability(total, allocated - previous.Stock.Reserved, previous.Stock.Reserved, unitPrice)
+            };
+            batches[batch] = publication;
+            RecordBatchChange(staffId, batch, publication);
+        }
+    }
+
+    public Guid PublishBags(Guid staffId, OfferDetails details, int prepared, decimal unitPrice)
+    {
+        RequireAssignedStaff(staffId);
+        ValidateStock(prepared, unitPrice);
         var bagId = Guid.NewGuid();
         lock (inventoryLock)
         {
-            bags.Add(bagId, new BagAvailability(prepared, unitPrice));
+            RequireEligibleOffer(details);
+            var publication = new PublishedBag(details, new BagAvailability(prepared, unitPrice));
+            bags.Add(bagId, publication);
+            RecordBagChange(staffId, bagId, publication);
         }
 
         return bagId;
+    }
+
+    public void EditBag(Guid staffId, Guid bagId, OfferDetails details, int prepared, decimal unitPrice)
+    {
+        RequireAssignedStaff(staffId);
+        ValidateStock(prepared, unitPrice);
+        lock (inventoryLock)
+        {
+            var previous = bags[bagId];
+            RequireEligibleOffer(details, ingredientCutoff: EarliestTransferredCutoff(bagId));
+            var publication = previous with { Details = details, Stock = new BagAvailability(prepared, unitPrice) };
+            bags[bagId] = publication;
+            RecordBagChange(staffId, bagId, publication);
+        }
+    }
+
+    public void PauseBatch(Guid staffId, BatchKey batch)
+    {
+        RequireAssignedStaff(staffId);
+        lock (inventoryLock)
+        {
+            var publication = batches[batch] with { Paused = true };
+            batches[batch] = publication;
+            RecordBatchChange(staffId, batch, publication);
+        }
+    }
+
+    public void PauseBag(Guid staffId, Guid bagId)
+    {
+        RequireAssignedStaff(staffId);
+        lock (inventoryLock)
+        {
+            var publication = bags[bagId] with { Paused = true };
+            bags[bagId] = publication;
+            RecordBagChange(staffId, bagId, publication);
+        }
+    }
+
+    public BranchOffers ListOffers()
+    {
+        lock (inventoryLock)
+        {
+            var now = LocalNow();
+            var availableItems = new List<IndividualOffer>();
+            var availableBags = new List<SurpriseBagOffer>();
+            foreach (var (batch, publication) in batches)
+            {
+                var window = EligibleWindow(publication.Details, now);
+                if (!publication.Paused && publication.Stock.Available > 0 && window is not null)
+                {
+                    availableItems.Add(new IndividualOffer(batch, publication.Details, window,
+                        publication.Stock.Available, publication.Stock.UnitPrice));
+                }
+            }
+
+            foreach (var (bagId, publication) in bags)
+            {
+                var ingredients = TransferredBatches(bagId).ToArray();
+                var cutoff = ingredients.Min(batch => (DateTime?)BatchCutoff(batch, batches[batch]));
+                var window = EligibleWindow(publication.Details, now, cutoff);
+                if (!publication.Paused && publication.Stock.Available > 0 && window is not null)
+                {
+                    var details = publication.Details;
+                    var allergens = ingredients.Select(batch => batches[batch].Details.AllergenInformation)
+                        .Prepend(details.AllergenInformation)
+                        .Where(information => !string.IsNullOrWhiteSpace(information))
+                        .Distinct(StringComparer.OrdinalIgnoreCase);
+                    var knownAllergens = string.Join(", ", allergens);
+                    details = details with
+                    {
+                        AllergenInformation = knownAllergens.Length == 0 ? null : knownAllergens,
+                        SafeCutoff = cutoff is { } ingredientCutoff && ingredientCutoff < details.SafeCutoff
+                            ? ingredientCutoff : details.SafeCutoff
+                    };
+                    availableBags.Add(new SurpriseBagOffer(bagId, details, window,
+                        publication.Stock.Available, publication.Stock.UnitPrice));
+                }
+            }
+
+            return new BranchOffers(branch, availableItems, availableBags);
+        }
     }
 
     public BatchAvailability GetBatch(Guid staffId, BatchKey batch)
@@ -50,7 +206,7 @@ public sealed class BranchInventory(IEnumerable<Guid> assignedStaff)
         RequireAssignedStaff(staffId);
         lock (inventoryLock)
         {
-            return batches[batch];
+            return batches[batch].Stock;
         }
     }
 
@@ -59,7 +215,7 @@ public sealed class BranchInventory(IEnumerable<Guid> assignedStaff)
         RequireAssignedStaff(staffId);
         lock (inventoryLock)
         {
-            return bags[bagId];
+            return bags[bagId].Stock;
         }
     }
 
@@ -72,16 +228,27 @@ public sealed class BranchInventory(IEnumerable<Guid> assignedStaff)
         }
     }
 
+    public IReadOnlyList<OfferChange> GetOfferChanges(Guid staffId)
+    {
+        RequireAssignedStaff(staffId);
+        lock (inventoryLock)
+        {
+            return offerChanges.ToArray();
+        }
+    }
+
     public bool TryReserveUnit(BatchKey batch)
     {
         lock (inventoryLock)
         {
-            if (!batches.TryGetValue(batch, out var stock) || stock.Available == 0)
+            if (!batches.TryGetValue(batch, out var publication) || publication.Paused ||
+                publication.Stock.Available == 0 || EligibleWindow(publication.Details, LocalNow()) is null)
             {
                 return false;
             }
 
-            batches[batch] = stock with { Available = stock.Available - 1, Reserved = stock.Reserved + 1 };
+            var stock = publication.Stock with { Available = publication.Stock.Available - 1, Reserved = publication.Stock.Reserved + 1 };
+            batches[batch] = publication with { Stock = stock };
             return true;
         }
     }
@@ -89,19 +256,81 @@ public sealed class BranchInventory(IEnumerable<Guid> assignedStaff)
     public bool TryTransferUnit(Guid staffId, BatchKey batch, Guid bagId)
     {
         RequireAssignedStaff(staffId);
-
         lock (inventoryLock)
         {
-            if (!bags.ContainsKey(bagId) || !batches.TryGetValue(batch, out var stock) || stock.Available == 0)
+            if (!bags.TryGetValue(bagId, out var bag) || bag.Paused || bag.Stock.Available == 0 ||
+                !batches.TryGetValue(batch, out var item) || item.Paused || item.Stock.Available == 0)
+            {
+                return false;
+            }
+
+            var now = LocalNow();
+            var itemCutoff = BatchCutoff(batch, item);
+            if (EligibleWindow(item.Details, now) is null ||
+                EligibleWindow(bag.Details, now, EarliestTransferredCutoff(bagId)) is not { } bagWindow ||
+                bagWindow.EndsAt > itemCutoff)
             {
                 return false;
             }
 
             var transfer = (batch, bagId);
             transferredUnits[transfer] = transferredUnits.GetValueOrDefault(transfer) + 1;
-            batches[batch] = stock with { Available = stock.Available - 1 };
+            item = item with { Stock = item.Stock with { Available = item.Stock.Available - 1 } };
+            batches[batch] = item;
+            RecordBatchChange(staffId, batch, item);
             return true;
         }
+    }
+
+    private IEnumerable<BatchKey> TransferredBatches(Guid bagId) => transferredUnits.Keys
+        .Where(transfer => transfer.Bag == bagId)
+        .Select(transfer => transfer.Batch);
+
+    private DateTime? EarliestTransferredCutoff(Guid bagId) => TransferredBatches(bagId)
+        .Min(batch => (DateTime?)BatchCutoff(batch, batches[batch]));
+
+    private static DateTime BatchCutoff(BatchKey batch, PublishedBatch publication)
+    {
+        var expiry = batch.ExpiryDate.ToDateTime(TimeOnly.MaxValue);
+        return publication.Details.SafeCutoff < expiry ? publication.Details.SafeCutoff : expiry;
+    }
+
+    private PickupWindow? EligibleWindow(OfferDetails details, DateTime now, DateTime? ingredientCutoff = null)
+    {
+        return pickupWindows.TryGetValue(details.PickupDate, out var window) &&
+            now < window.EndsAt && window.EndsAt <= details.SafeCutoff &&
+            (ingredientCutoff is null || window.EndsAt <= ingredientCutoff)
+            ? window : null;
+    }
+
+    private void RequireEligibleOffer(OfferDetails details, DateOnly? expiry = null, DateTime? ingredientCutoff = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(details.Name);
+        if ((expiry is { } expiryDate && details.PickupDate > expiryDate) ||
+            EligibleWindow(details, LocalNow(), ingredientCutoff) is null)
+        {
+            throw new InvalidOperationException("The offer needs an open pickup window within its safety and expiry limits.");
+        }
+    }
+
+    private DateTime LocalNow() => TimeZoneInfo.ConvertTime(clock.GetUtcNow(), branch.TimeZone).DateTime;
+
+    private static void ValidateStock(int quantity, decimal unitPrice)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(quantity);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(unitPrice);
+    }
+
+    private void RecordBatchChange(Guid staffId, BatchKey batch, PublishedBatch publication)
+    {
+        offerChanges.Add(new OfferChange(clock.GetUtcNow(), staffId, batch, null,
+            publication.Stock.UnitPrice, publication.Stock.Available, publication.Paused));
+    }
+
+    private void RecordBagChange(Guid staffId, Guid bagId, PublishedBag publication)
+    {
+        offerChanges.Add(new OfferChange(clock.GetUtcNow(), staffId, null, bagId,
+            publication.Stock.UnitPrice, publication.Stock.Available, publication.Paused));
     }
 
     private void RequireAssignedStaff(Guid staffId)
@@ -111,4 +340,8 @@ public sealed class BranchInventory(IEnumerable<Guid> assignedStaff)
             throw new UnauthorizedAccessException("Staff must be assigned to this branch.");
         }
     }
+
+    private sealed record PublishedBatch(OfferDetails Details, BatchAvailability Stock, bool Paused = false);
+
+    private sealed record PublishedBag(OfferDetails Details, BagAvailability Stock, bool Paused = false);
 }
