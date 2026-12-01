@@ -8,6 +8,7 @@ Nasiba helps people reserve discounted food from nearby stores and cafés and pi
 | [Roadmap](docs/ROADMAP.md) | Milestones, dependencies, and exit criteria |
 | [Decision log](docs/DECISIONS.md) | Agreed, proposed, and open decisions |
 | [Design profile](docs/design-profile.md) | Mobile screens, landing page, and visual direction |
+| [Marketplace reference study](docs/research/marketplace-reference.md) | Too Good To Go and Sirly comparisons, original Nasiba screen layouts, pickup workflows, and pilot experiments |
 | [Pilot plan](docs/PILOT.md) | Branch onboarding, shift procedures, metrics, and launch criteria |
 | [Draft partner terms](docs/partner-terms.md) | Pilot sales, staff responsibilities, receipts, and complaints |
 | [Contribution guide](CONTRIBUTING.md) · [Codex instructions](AGENTS.md) | OpenSpec, issues, pull requests, and verification |
