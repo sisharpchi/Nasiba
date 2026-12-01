@@ -4,7 +4,7 @@ G identifies an OpenSpec task group. Each numbered task links to its GitHub issu
 
 ## 1. G1 · Development Environment and Verification — Codex / technical owner
 
-- [ ] 1.1 [#1](https://github.com/sisharpchi/Nasiba/issues/1) — Record Flutter/Dart, .NET 10, React, and CI versions and local test commands when the relevant work starts. Evidence: approved toolchain list.
+- [x] 1.1 [#1](https://github.com/sisharpchi/Nasiba/issues/1) — Record Flutter/Dart, .NET 10, React, and CI versions and local test commands when the relevant work starts. Evidence: [development toolchain and local verification](../../../docs/engineering/tooling.md#development-toolchain).
 - [ ] 1.2 [#2](https://github.com/sisharpchi/Nasiba/issues/2) — Run OpenSpec strict validation in GitHub Actions on PRs and `main`. Add separate Flutter/Dart, .NET 10, and React checks when their initial projects and test commands exist, covering formatting, analysis or lint, build, and tests. Evidence: passing PR runs and recorded job names for all four checks. The application jobs depend on 1.1.
 
 ## 2. G2 · Branches, Offers, and Inventory Allocation — backend / partner workflow

@@ -8,11 +8,66 @@
 | OpenSpec CLI 2.2.0 | Requirement deltas, task plans, strict validation, and archiving | Runs via npx. Project configuration is versioned. |
 | OpenSpec skills for Codex | Propose, apply, and archive changes. Plain prompts and the CLI also work. | Optional local setup |
 | Graphify | Query a local knowledge graph of Nasiba source and planning documents | Project-scoped Codex skill. Generated outputs stay local. |
-| GitHub Issues, PRs, and Actions | Divide work, review, capture verification evidence, and release | Workflow documented. CI setup is on the implementation plan. |
+| GitHub Issues, PRs, and Actions | Divide work, review, capture verification evidence, and release | OpenSpec CI runs on PRs and pushes to `main`. Application checks ship with their projects. |
 | Flutter plugin and Dart MCP | Analyzer, widget inspector, device hot reload, and package information | Tools are available in the Codex session for use once the Flutter project exists. |
 | .NET agent skills and Microsoft Learn | Official .NET 10 and ASP.NET Core guidance, test runner, and MSBuild checks | Available in the Codex session |
 | React skill and Playwright | Build and verify the landing page on mobile and desktop | Available in the Codex session |
 | Figma or design skill | Produce offer cards and landing page mockups using the Nasiba design profile | Optional during design. Review the mockups against the profile. |
+
+## Development Toolchain
+
+The agreed application stack is recorded in [D02 and D09](../DECISIONS.md). The table records what is selected today and what each scaffold must pin when its work starts.
+
+| Area | Baseline | Record when the scaffold lands |
+| --- | --- | --- |
+| Mobile | Flutter stable with its bundled Dart SDK. Local version check on December 1, 2026 reported Flutter 3.50.1 and Dart 3.14.0. | Resolve the Flutter version in D09. Pin Flutter for local development and CI, record the bundled Dart and Android build tool versions, and commit `pubspec.lock`. |
+| Backend | .NET 10 SDK and `net10.0` target framework. | Pin the SDK in `global.json` and match it in CI. Record the chosen test runner and any integration test dependencies. |
+| Landing page | React. | Resolve the React version in D09. Record the React and Node.js versions, package manager and version, build and test tools, and the committed lockfile. |
+| OpenSpec CI | GitHub Actions `ubuntu-latest`, Node.js 24, OpenSpec CLI 2.2.0. The workflow pins `actions/checkout` and `actions/setup-node` to v7 commit SHAs. | Record the exact application check names and first passing PR runs in [issue #2](https://github.com/sisharpchi/Nasiba/issues/2). The workflow is the source for CI runner, action, and tool versions. |
+
+To check a local installation, run `flutter --version`, `dotnet --list-sdks`, `node --version`, and `npm --version`. Use the project SDK pins once the scaffolds exist. See the [CI workflow](../../.github/workflows/ci.yml) and [verification policy](git-and-releases.md#github-actions).
+
+## Local Verification
+
+Run the same strict OpenSpec check as CI from the repository root.
+
+```powershell
+$env:OPENSPEC_TELEMETRY = '0'
+npx --yes --package '@fission-ai/openspec@2.2.0' openspec validate --all --strict
+```
+
+Run each application command set from the directory containing its manifest or solution once the scaffold exists. The scaffold PR records any project-specific commands and required services or SDKs alongside the CI job.
+
+**Flutter/Dart.** Use the Android SDK selected by the project for the debug build. Add a generated-file check when the project uses code generation.
+
+```powershell
+flutter pub get --enforce-lockfile
+dart format --output=none --set-exit-if-changed .
+flutter analyze
+flutter test --coverage
+flutter build apk --debug
+```
+
+**.NET 10.** Use the project SDK. Start any services required by the integration tests before running the test suite.
+
+```powershell
+dotnet restore
+dotnet format --verify-no-changes --no-restore
+dotnet build --configuration Release --no-restore
+dotnet test --configuration Release --no-build
+```
+
+**React.** The commands below illustrate the npm workflow. Use the frozen install command for the selected package manager and the scripts declared in `package.json`. Wire the browser smoke test to the production build. Include format and type checks when those tools are configured.
+
+```powershell
+npm ci
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run test:smoke
+```
 
 ## Skills by Task
 
