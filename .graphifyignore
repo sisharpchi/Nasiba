@@ -1,0 +1,24 @@
+# Local tooling, outputs, and build artifacts
+.codex/
+.agents/
+graphify-out/
+.dart_tool/
+.flutter-plugins-dependencies
+node_modules/
+dist/
+coverage/
+build/
+bin/
+obj/
+TestResults/
+
+# Keep environment files and signing material out of the graph
+.env
+.env.*
+*.pfx
+*.p12
+*.pem
+*.key
+*.jks
+*.keystore
+key.properties
