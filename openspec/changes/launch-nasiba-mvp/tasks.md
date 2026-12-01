@@ -1,35 +1,132 @@
 # Nasiba MVP Tasks
 
-G identifies an OpenSpec task group. Each numbered task links to its GitHub issue.
+Select the lowest-numbered open issue whose prerequisites are satisfied. If a decision, another issue or real pilot evidence is missing, record the missing input and owner in the issue and continue to the next eligible task. Revisit it when the input arrives. Issue #2 tracks checks across scaffolds and can advance in separate PRs.
 
-## 1. G1 · Development Environment and Verification — Codex / technical owner
+Use the [product rules](../../../docs/SPEC.md), [decision log](../../../docs/DECISIONS.md) and the [scenarios in this change](specs/). The [marketplace study](../../../docs/research/marketplace-reference.md) informs discovery, layouts and shift design. Its commercial examples and prototype suggestions require the relevant founder or pilot decision before adoption.
 
-- [x] 1.1 [#1](https://github.com/sisharpchi/Nasiba/issues/1) — Record Flutter/Dart, .NET 10, React, and CI versions and local test commands when the relevant work starts. Evidence: [development toolchain and local verification](../../../docs/engineering/tooling.md#development-toolchain).
-- [ ] 1.2 [#2](https://github.com/sisharpchi/Nasiba/issues/2) — Run OpenSpec strict validation in GitHub Actions on PRs and `main`. Add separate Flutter/Dart, .NET 10, and React checks when their initial projects and test commands exist, covering formatting, analysis or lint, build, and tests. Evidence: passing PR runs and recorded job names for all four checks. The application jobs depend on 1.1.
+Follow the [delivery workflow](../../../docs/engineering/git-and-releases.md). Use the issue's suggested branch from current `main`. Link partial work with `Refs #N`. Use `Closes #N` and tick the task in the completing PR once all criteria have evidence. Report commands, observed results and outstanding device or field checks. After green CI and resolved reviews, squash-merge, verify issue closure and remote branch deletion, and update local `main`.
 
-## 2. G2 · Branches, Offers, and Inventory Allocation — backend / partner workflow
+## 1. G1 · Development environment and CI
 
-- [x] 2.1 [#3](https://github.com/sisharpchi/Nasiba/issues/3) — Test batches, bags, branch permissions, and transfers of shared units. Coverage: [branch-offers, offer-inventory, and pilot-operations](../../../docs/engineering/testing.md#branch-inventory-tests).
-- [x] 2.2 [#4](https://github.com/sisharpchi/Nasiba/issues/4) — Implement branch setup, daily pickup scheduling, and publishing, editing, and pausing both offer types. [Evidence](../../../docs/engineering/testing.md#branch-publication-tests): 20 total units with 3 allocated, 4 bags, separate expiry dates, and a transfer that reduces the individual allocation from 3 to 2.
-- [ ] 2.3 [#5](https://github.com/sisharpchi/Nasiba/issues/5) — Verify the partner listing and inventory update screen or other surface agreed in D06. Evidence: refrigerated allocation, cross-branch access denial, and adding an unknown barcode to the catalog, and staff publishing a dated pickup window. Depends on 2.2 and D06.
+- [x] 1.1 [#1](https://github.com/sisharpchi/Nasiba/issues/1) — Record the development toolchain.
+  - **Owner** — Technical owner / Codex.
+  - **Prerequisites** — No prior issue. Record each application pin when its scaffold lands.
+  - Record the selected stack, available SDK versions, CI versions and outstanding version choices.
+  - Document reproducible local formatting, analysis, build and test commands for each stack.
+  - **Evidence** — [Toolchain record](https://github.com/sisharpchi/Nasiba/blob/main/docs/engineering/tooling.md#development-toolchain) and [PR #18](https://github.com/sisharpchi/Nasiba/pull/18).
 
-## 3. G3 · Reservations, Online Payments, and Pickup — backend / mobile
+- [ ] 1.2 [#2](https://github.com/sisharpchi/Nasiba/issues/2) — Verify all four CI jobs.
+  - **Owner** — Technical owner / Codex.
+  - **Prerequisites** — #1 for application toolchains. Add each application job with its first runnable project. A scaffold PR can reference this issue while the other scaffold is pending.
+  - Run pinned OpenSpec 2.2.0 strict validation on PRs and pushes to main.
+  - Restore .NET 10, verify formatting, build Release and run the available unit and integration tests as they land.
+  - For Flutter/Dart, use locked dependencies, formatting, generated-output checks where applicable, analysis, coverage tests and an Android debug build.
+  - For React, use a frozen install, lint, applicable formatting and type checks, tests, a production build and a browser smoke test. Record each exact job name and a passing PR run.
+  - **Evidence** — [OpenSpec run](https://github.com/sisharpchi/Nasiba/actions/runs/46503088832) and [.NET 10 job](https://github.com/sisharpchi/Nasiba/actions/runs/46616679642/job/142535486170) passed. Flutter/Dart and React still require their projects and green PR runs.
 
-- [ ] 3.1 [#6](https://github.com/sisharpchi/Nasiba/issues/6) — Test reserved inventory, mixed reservations, payment retries and callbacks, concurrent operations, exact pickup windows, and pickup QR generation, scanning, and redemption. Coverage: offer-inventory, reservations, online-payments, and pickup. Depends on G2.
-- [ ] 3.2 [#7](https://github.com/sisharpchi/Nasiba/issues/7) — Implement reservation holds, online payments, preparation, notifications, QR issuance and staff scan verification, expired hold handling, and refunds. Evidence: payment success, failure and late confirmation, one payment under duplicate delivery, and rejection of unpaid, unready, repeated, and out-of-window scans. Depends on applicable parts of D08 and D10.
+## 2. G2 · Branches, offers and inventory
 
-## 4. G4 · Mobile Customer Journey — Flutter/Dart
+- [x] 2.1 [#3](https://github.com/sisharpchi/Nasiba/issues/3) — Test branch inventory and shared units.
+  - **Owner** — Backend / partner workflow.
+  - **Prerequisites** — No prior issue. Use synthetic fixtures in the backend test project.
+  - Separate batches with the same EAN and different expiry dates, count prepared bags independently and deny access from another branch.
+  - Move one available unit into a bag and verify the individual allocation falls by one. Deny a transfer of a reserved unit.
+  - Race a reservation against a transfer for the last unit. Assert exactly one operation claims it.
+  - **Evidence** — [PR #19](https://github.com/sisharpchi/Nasiba/pull/19) and the [inventory tests](https://github.com/sisharpchi/Nasiba/blob/main/docs/engineering/testing.md#branch-inventory-tests) cover the in-process inventory scenarios.
 
-- [ ] 4.1 [#8](https://github.com/sisharpchi/Nasiba/issues/8) — Test list and map, area selection, filters, offer details, and location permissions. Coverage: nearby-discovery. Depends on G2 data and the map decision in D09.
-- [ ] 4.2 [#9](https://github.com/sisharpchi/Nasiba/issues/9) — Show both offer types, single-branch reservations, online payment, dated pickup windows, and the in-app QR screen on a customer device. Verify scanning from a staff device. Evidence: Flutter tests and working journeys for both offer types. Depends on G3.
+- [x] 2.2 [#4](https://github.com/sisharpchi/Nasiba/issues/4) — Publish and maintain both offer types.
+  - **Owner** — Backend / partner workflow.
+  - **Prerequisites** — #3 provides the inventory tests.
+  - Assigned staff list, edit and pause both offer types. Preserve separate expiry dates for batches with the same EAN.
+  - Publish the branch-local pickup date, start and end times. Reject windows beyond opening hours or the safe cutoff.
+  - In the 20-unit fixture, publish 3 allocated units and 4 prepared bags. Transfer one available unit and verify 2 individual units remain.
+  - **Evidence** — [PR #20](https://github.com/sisharpchi/Nasiba/pull/20) and the [publication tests](https://github.com/sisharpchi/Nasiba/blob/main/docs/engineering/testing.md#branch-publication-tests) record 17 passing backend tests at merge.
 
-## 5. G5 · Public Landing Page — React / copy
+- [ ] 2.3 [#5](https://github.com/sisharpchi/Nasiba/issues/5) — Verify the staff listing and stock workflow.
+  - **Owner** — Partner workflow / backend.
+  - **Prerequisites** — #4 supplies branch publishing. The founder and technical owner confirm the staff surface under D06. If it uses Flutter, confirm the applicable D09 SDK pin and D12 UI language for the first mockup.
+  - Through the agreed staff surface, set the branch-local date and pickup interval, publish a refrigerated item and a bag, adjust stock and inspect the resulting customer-facing quantities.
+  - Enter an unknown barcode, add the product to the catalog, verify the package expiry and publish its batch. Deny access to another branch’s stock.
+  - Record the staff steps and outcomes using synthetic data, including the branch, window and resulting allocations.
+  - **Evidence** — Attach the workflow check or recording and the test results for the agreed surface to the PR.
 
-- [ ] 5.1 [#10](https://github.com/sisharpchi/Nasiba/issues/10) — Review mobile and desktop mockups, copy for both offer types, pilot status, and the partner call to action. Coverage: public-landing.
-- [ ] 5.2 [#11](https://github.com/sisharpchi/Nasiba/issues/11) — Build the page and verify keyboard access, screen sizes, and the live call-to-action destination in a browser. Public launch depends on D11 and confirmed coverage.
+## 3. G3 · Reservations, payments and pickup
 
-## 6. G6 · Pilot Shift and Outcome — founder / pilot operator
+- [ ] 3.1 [#6](https://github.com/sisharpchi/Nasiba/issues/6) — Test reservation, payment and pickup rules.
+  - **Owner** — Backend / mobile.
+  - **Prerequisites** — #3, #4 and #5 as specified by G2. Use controlled time, synthetic amounts and provider events for test cases.
+  - Test a mixed same-branch, same-window order, all-or-nothing failure, different branches or windows, request retry and competing attempts for the last unit. On cancellation or hold expiry, require staff to recheck stock before resale.
+  - Test verified, failed, pending, mismatched, duplicate and late payment. Distinguish a repeated callback from a second charge. Assert the resulting order, payment and refund records.
+  - Check QR creation before payment and reuse after preparation. Reject unpaid, unready, wrong-branch, wrong-date, early, end-time and repeated scans. Include an eligible start-time scan and concurrent attempts on two staff devices or equivalent concurrent clients.
+  - **Evidence** — Link each tested scenario in offer-inventory, reservations, online-payments and pickup to a test and its observed result. Record any remaining integration or device coverage.
 
-- [ ] 6.1 [#12](https://github.com/sisharpchi/Nasiba/issues/12) — Confirm partner terms, storage, allergen procedures, online payments and refunds, dated pickup windows, fiscal receipts, and complaint handling. Evidence: [pilot plan](../../../docs/PILOT.md), [partner terms](../../../docs/partner-terms.md), and decision entries.
-- [ ] 6.2 [#13](https://github.com/sisharpchi/Nasiba/issues/13) — Verify both offer types during a real trial shift. Coverage: ready reservations, customer-to-staff QR scanning, missed pickups, safety suspension, cross-branch access, and incident reporting. Depends on G2–G4.
-- [ ] 6.3 [#14](https://github.com/sisharpchi/Nasiba/issues/14) — Use pilot metrics and field findings to decide whether to continue. Evidence: counts and rates, the branch procedure that worked, and the rationale for the next change.
+- [ ] 3.2 [#7](https://github.com/sisharpchi/Nasiba/issues/7) — Implement reservation through staff handover.
+  - **Owner** — Backend / mobile.
+  - **Prerequisites** — #6. Founder and branch resolve D08 timing and cancellation settings. Founder and partner resolve applicable D10 provider and refund rules. Confirm the applicable D09 channel before delivering notifications.
+  - Hold stock and price atomically and create the in-app QR at reservation. Accept verified payment of the held amount during the hold before allowing preparation. Show the original pickup window and issue the ready notification.
+  - Handle failed attempts, expiry and payment retries. Reconcile mismatched amounts. Track refunds separately for late or distinct duplicate charges and branch-cancelled paid orders.
+  - Authorize the assigned staff member, scan the same QR, check goods and recheck eligibility at handover within the dated window, including the start and excluding the end. Record collection once. Exercise reconciliation after a valid handover loses connectivity.
+  - Suspend an unsafe offer, cancel the whole affected active reservation, notify the customer and handle the paid refund. Distinguish a ready no-show from branch failure to prepare.
+  - **Evidence** — Record backend and provider integration results for #6 scenarios, refund outcomes and denied scans. Use approved settings for the live integration and synthetic data in the PR.
+
+## 4. G4 · Mobile discovery and collection
+
+- [ ] 4.1 [#8](https://github.com/sisharpchi/Nasiba/issues/8) — Test nearby discovery and offer details.
+  - **Owner** — Flutter/Dart.
+  - **Prerequisites** — #4 supplies branch data. Confirm the D09 map choice and the Flutter SDK for the runnable project. Confirm D12 before the first UI mockups.
+  - Show both offer types and their quantities for one branch in the list and on the map. Check area selection and type and category filters. With location denied, selecting the area manually still finds its offers.
+  - For a packaged item show size, price, expiry and units. For a bag show category, count, variable contents and available allergen information. Both show the address, directions and exact pickup date and interval.
+  - Exercise loading, empty results, offline and changed availability. Verify that the list and address remain usable when the map is unavailable.
+  - **Evidence** — Attach Flutter widget or integration results for nearby-discovery and identify any device-only permission checks.
+
+- [ ] 4.2 [#9](https://github.com/sisharpchi/Nasiba/issues/9) — Verify the customer and staff device journey.
+  - **Owner** — Flutter/Dart.
+  - **Prerequisites** — #7 and #8. Confirm applicable D09 sign-in, directions and notifications plus D12 for the UI.
+  - On a customer device, find and reserve each offer type. Exercise a mixed order at one branch and window. Check quantities, total, address and original dated window before pickup.
+  - Show the same QR at creation, after payment and when ready. Show distinct next actions for awaiting payment, payment pending or failed, paid and ready. Exercise reopening after connection loss.
+  - Scan from a second staff device. Reject unpaid, unready, wrong-branch, out-of-window and already collected orders. Complete a paid, ready handover once.
+  - **Evidence** — Attach Flutter test results and redacted two-device evidence with build, device details and observed outcomes for both offer types.
+
+## 5. G5 · Public landing page
+
+- [ ] 5.1 [#10](https://github.com/sisharpchi/Nasiba/issues/10) — Review the public landing page mockups.
+  - **Owner** — React / copy.
+  - **Prerequisites** — No prior issue. Founder confirms D12 before mockups, pilot status and permissible coverage under D05/D07, and the D11 partner contact before approving the copy.
+  - Review phone and desktop layouts with two labeled examples. Show package size and expiry for an Individual Item and variable contents for a Surprise Bag.
+  - Show how to find food, reserve, pay online and collect after readiness in the published window using the in-app QR. Review the pilot status, coverage and partner action.
+  - Record the approved copy and mockup links against public-landing. Show pilot status when a verified app download destination is unavailable.
+  - **Evidence** — Attach both mockups and the dated review outcome. The marketplace reference supplies design input. Founder review and confirmed public details are still required.
+
+- [ ] 5.2 [#11](https://github.com/sisharpchi/Nasiba/issues/11) — Build and verify the public React page.
+  - **Owner** — React / copy.
+  - **Prerequisites** — #10 supplies approved copy and layouts. Confirm the applicable D09 React toolchain for the scaffold. Public release requires D11, confirmed coverage and founder approval.
+  - Implement the approved page for both offer types and the reserve, pay and pickup sequence. Open the partner action and confirm it reaches the agreed destination.
+  - Verify phone and desktop layouts, keyboard navigation, visible focus, text contrast and descriptive links. Check a pending release shows its status and a released app links to the verified store destination.
+  - Add the React CI job with this scaffold if it is the first runnable React project. Record the passing job under #2.
+  - **Evidence** — Attach browser results and viewport evidence, the verified destination and the passing React build and tests. Record publication approval separately.
+
+## 6. G6 · Pilot readiness and results
+
+- [ ] 6.1 [#12](https://github.com/sisharpchi/Nasiba/issues/12) — Confirm readiness for closed pilot sales.
+  - **Owner** — Founder / pilot operator.
+  - **Prerequisites** — No prior issue. The founder, operator and participating branch confirm D05, D07, D08 and D10 before sales.
+  - Record participating branches, responsible shift roles, opening hours, dated windows, product categories, safe storage, allergen procedures and the complaint route.
+  - Agree on the payment provider, hold and preparation deadlines, cancellations and missed pickups, refund operations, fiscal receipts, commercial terms and settlement.
+  - Record the dated outcome in the pilot plan, partner terms and decision log. Keep personal data, credentials and private agreements out of public evidence.
+  - **Evidence** — Link the confirmed operating procedure and a redacted record of partner and founder agreement. Identify each outstanding item and its owner.
+
+- [ ] 6.2 [#13](https://github.com/sisharpchi/Nasiba/issues/13) — Run a real two-offer trial shift.
+  - **Owner** — Founder / pilot operator.
+  - **Prerequisites** — #5, #7, #9 and #12. The operator needs a participating branch, staff and a real scheduled shift.
+  - During the shift, publish both offer types, reserve, pay, prepare and hand over against a customer-device QR scanned by assigned staff in the confirmed window.
+  - Exercise missed pickup, rehearse an unsafe-offer suspension, check wrong-branch denial and record incident handling. Verify payment, refund handling and stock recheck using safe rehearsal cases.
+  - Record anonymized counts for each offer type, shift workload, expected and observed outcomes, unresolved incidents and their owners.
+  - **Evidence** — Attach a dated, redacted shift report and recorded outcomes. Automated tests support the rehearsal. Closure requires observations from a real branch shift.
+
+- [ ] 6.3 [#14](https://github.com/sisharpchi/Nasiba/issues/14) — Decide whether to improve, expand or stop.
+  - **Owner** — Founder / pilot operator.
+  - **Prerequisites** — #13 plus comparable baseline and pilot observations. The founder owns the outcome.
+  - Report counts and denominators by branch and offer type for stock or price errors and pickup completion. Separate branch cancellations and customer no-shows.
+  - Compare publication time, order value, branch net recovery and platform revenue less actual variable costs against the baseline and proposed pilot targets. Record uncertainty when counts are small.
+  - Identify the branch procedure that worked, record the founder’s decision and rationale and link the resulting change or stop decision.
+  - **Evidence** — Link a redacted pilot report with the comparison period, metrics and dated founder decision.
