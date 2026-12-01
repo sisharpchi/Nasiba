@@ -11,3 +11,9 @@ Codex helps analyze the product, prepare OpenSpec changes, implement work throug
 7. Follow the authorization given for creating issues, pushing changes, opening or merging PRs, releasing, and publishing. Prepare drafts and tasks in the repository during local planning.
 
 The stack is Flutter/Dart, .NET 10, and a React landing page. See [Codex and tooling](docs/engineering/tooling.md). Repository documentation, OpenSpec artifacts, and GitHub templates are in English. Product UI language is tracked separately in the [decision log](docs/DECISIONS.md).
+
+## Graphify
+
+For codebase questions, use `graphify query "<question>"` when `graphify-out/graph.json` is available. Use `graphify path` or `graphify explain` for focused questions. Verify decisions and requirements in their source files, particularly when the graph may be stale.
+
+Use the `$graphify` skill for a full build or for changes to planning documents. Use `graphify update .` for a local AST refresh after source-code changes. See [local Graphify setup](docs/engineering/tooling.md#local-graphify).
