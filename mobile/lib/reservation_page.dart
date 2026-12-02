@@ -192,9 +192,16 @@ class _ReservationPageState extends State<ReservationPage>
       ),
     );
     if (confirmed != true || !mounted) return;
-    final order = (await _api!.request('POST', '$_path/cancellation')) as Json;
-    if (mounted) setState(() => _order = order);
-    await _loadNotices();
+    try {
+      final order =
+          (await _api!.request('POST', '$_path/cancellation')) as Json;
+      if (mounted) setState(() => _order = order);
+      await _loadNotices();
+    } on ReservationApiException catch (failure) {
+      if (failure.status != 409) rethrow;
+      await _refresh();
+      if (mounted) setState(() => _error = l.cancellationUnavailable);
+    }
   }
 
   @override

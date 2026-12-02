@@ -53,6 +53,10 @@ class _StaffPickupPageState extends State<StaffPickupPage> {
           () => _message = switch (failure.status) {
             401 || 403 => l.forbidden,
             404 => l.reservationMissing,
+            409 when failure.pickupStatus == 'Collected' => l.alreadyCollected,
+            409 when failure.pickupStatus == 'AwaitingPayment' =>
+              l.awaitingPayment,
+            409 when failure.pickupStatus == 'Paid' => l.orderPaid,
             409 => l.pickupDenied,
             _ => l.reservationNetwork,
           },
@@ -114,6 +118,78 @@ class _StaffPickupPageState extends State<StaffPickupPage> {
     if (mounted) setState(() => _message = l.orderCollected);
   }
 
+  Future<void> _orderAction(Json order, String action, [Json? body]) async {
+    await widget.repository.request(
+      'POST',
+      '$_path/reservations/${order['id']}/$action',
+      body,
+    );
+    if (!mounted) return;
+    if (_scanned?['id'] == order['id']) {
+      setState(() {
+        _scanned = null;
+        _pickupToken = null;
+        _checked = false;
+      });
+    }
+    await _refresh();
+    if (mounted) setState(() => _message = l.saved);
+  }
+
+  Future<void> _cancelOrder(Json order) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.cancelOrder),
+        content: Text(l.branchRefundConfirmation),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.close),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.confirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      await _run(() => _orderAction(order, 'cancel'));
+    }
+  }
+
+  Future<void> _recheck(Json order) async {
+    final returnToSale = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.recheckStock),
+        content: Text(l.inspectStock),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l.close),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.keepOutOfSale),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.returnToSale),
+          ),
+        ],
+      ),
+    );
+    if (returnToSale != null && mounted) {
+      await _run(
+        () => _orderAction(order, 'stock-recheck', {
+          'returnToSale': returnToSale,
+        }),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
@@ -163,14 +239,19 @@ class _StaffPickupPageState extends State<StaffPickupPage> {
             OutlinedButton(
               onPressed: _busy
                   ? null
-                  : () => _run(() async {
-                      await widget.repository.request(
-                        'POST',
-                        '$_path/reservations/${order['id']}/ready',
-                      );
-                      if (mounted) await _refresh();
-                    }),
+                  : () => _run(() => _orderAction(order, 'ready')),
               child: Text(l.markReady),
+            ),
+          if (const {'Paid', 'Ready'}.contains(order['status']))
+            OutlinedButton(
+              onPressed: _busy ? null : () => _cancelOrder(order),
+              child: Text(l.cancelOrder),
+            ),
+          if (const {'Cancelled', 'Expired'}.contains(order['status']) &&
+              order['stockRecheck'] == null)
+            OutlinedButton(
+              onPressed: _busy ? null : () => _recheck(order),
+              child: Text(l.recheckStock),
             ),
         ],
       ],

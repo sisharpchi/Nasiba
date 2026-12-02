@@ -25,7 +25,22 @@ class ReservationRepository {
         .then(http.Response.fromStream)
         .timeout(const Duration(seconds: 15));
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw ReservationApiException(response.statusCode);
+      String? pickupStatus;
+      if (response.statusCode == 409 && response.bodyBytes.isNotEmpty) {
+        try {
+          final problem = jsonDecode(utf8.decode(response.bodyBytes));
+          if (problem is Json) {
+            final status = problem['pickupStatus'];
+            if (status is String) pickupStatus = status;
+          }
+        } on FormatException {
+          // A gateway may return a non-JSON conflict response.
+        }
+      }
+      throw ReservationApiException(
+        response.statusCode,
+        pickupStatus: pickupStatus,
+      );
     }
     return response.bodyBytes.isEmpty
         ? null
@@ -34,8 +49,9 @@ class ReservationRepository {
 }
 
 class ReservationApiException implements Exception {
-  const ReservationApiException(this.status);
+  const ReservationApiException(this.status, {this.pickupStatus});
   final int status;
+  final String? pickupStatus;
 }
 
 String displayPickup(Json pickup) =>
