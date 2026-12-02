@@ -305,8 +305,10 @@ internal static class ReservationEndpoints
             if (order.Status != ReservationStatus.Ready || now < order.PickupStarts || now >= order.PickupEnds ||
                 !Safe(branch, order, now))
             {
-                return Conflict(order.Status == ReservationStatus.Collected
-                    ? "This reservation was already collected." : "The reservation is ineligible for pickup.");
+                return Results.Problem(statusCode: 409,
+                    detail: order.Status == ReservationStatus.Collected
+                        ? "This reservation was already collected." : "The reservation is ineligible for pickup.",
+                    extensions: new Dictionary<string, object?> { ["pickupStatus"] = order.Status.ToString() });
             }
 
             var result = action(branch, order, now);

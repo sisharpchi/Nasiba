@@ -190,7 +190,11 @@ void main() {
       expect(body['token'], code);
       if (request.url.path == '$staffPath/pickup/scan') {
         scans++;
-        return scans == 2 ? reply(order('Ready')) : http.Response('', 409);
+        return switch (scans) {
+          1 => reply({'pickupStatus': 'AwaitingPayment'}, 409),
+          2 => reply(order('Ready')),
+          _ => reply({'pickupStatus': 'Collected'}, 409),
+        };
       }
       expect(request.url.path, '$staffPath/pickup/handover');
       expect(body['goodsChecked'], isTrue);
@@ -215,7 +219,7 @@ void main() {
     final scan = find.text('QR kodni skanerlash');
     await tester.tap(scan);
     await tester.pumpAndSettle();
-    expect(find.textContaining('Hozir topshirib bo‘lmaydi'), findsOneWidget);
+    expect(find.text('To‘lov kutilmoqda'), findsOneWidget);
     await tester.tap(scan);
     await tester.pumpAndSettle();
     expect(find.text('Kefir × 2'), findsOneWidget);
@@ -232,7 +236,58 @@ void main() {
     expect(handover, findsNothing);
     await tester.tap(scan);
     await tester.pumpAndSettle();
-    expect(find.textContaining('Hozir topshirib bo‘lmaydi'), findsOneWidget);
+    expect(find.text('Buyurtma avval topshirilgan.'), findsOneWidget);
     expect(handovers, 1);
   });
+  testWidgets(
+    'branch cancellation and stock return require explicit confirmation',
+    (tester) async {
+      var state = 'Ready';
+      final actions = <String>[];
+      final client = MockClient((request) async {
+        if (request.method == 'GET') {
+          expect(request.url.path, '$staffPath/reservations');
+          return reply(state == 'Closed' ? [] : [order(state)]);
+        }
+        actions.add(request.url.pathSegments.last);
+        if (state == 'Ready') {
+          expect(actions.last, 'cancel');
+          state = 'Cancelled';
+        } else {
+          expect(actions.last, 'stock-recheck');
+          expect(jsonDecode(request.body), {'returnToSale': true});
+          state = 'Closed';
+        }
+        return http.Response('', 204);
+      });
+      addTearDown(client.close);
+      await tester.pumpWidget(
+        app(
+          StaffPickupPage(
+            repository: ReservationRepository(
+              Uri.parse('https://example.test'),
+              client,
+              'staff-fixture',
+            ),
+            branchId: branch,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Buyurtmani bekor qilish'));
+      await tester.pumpAndSettle();
+      expect(actions, isEmpty);
+      expect(find.textContaining('to‘liq qaytarish'), findsOneWidget);
+      await tester.tap(find.text('Tasdiqlash'));
+      await tester.pumpAndSettle();
+      expect(find.text('Buyurtma bekor qilindi'), findsOneWidget);
+      await tester.tap(find.text('Qoldiqni tekshirish'));
+      await tester.pumpAndSettle();
+      expect(actions, ['cancel']);
+      await tester.tap(find.text('Sotuvga qaytarish'));
+      await tester.pumpAndSettle();
+      expect(actions, ['cancel', 'stock-recheck']);
+      expect(find.text('Navbatda buyurtmalar yo‘q.'), findsOneWidget);
+    },
+  );
 }

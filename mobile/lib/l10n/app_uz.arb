@@ -173,5 +173,11 @@
         "type": "int"
       }
     }
-  }
+  },
+  "alreadyCollected": "Buyurtma avval topshirilgan.",
+  "branchRefundConfirmation": "To‘langan summa to‘liq qaytarish uchun yuboriladi. Buyurtmani bekor qilasizmi?",
+  "recheckStock": "Qoldiqni tekshirish",
+  "inspectStock": "Ajratilgan mahsulotlar borligini, qadoqni va yaroqliligini tekshiring.",
+  "keepOutOfSale": "Sotuvga qaytarmaslik",
+  "returnToSale": "Sotuvga qaytarish"
 }

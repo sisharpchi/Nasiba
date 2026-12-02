@@ -299,7 +299,11 @@ public sealed class ReservationWorkflowTests : IAsyncLifetime
         await using var restarted = NewApi();
         using var restartedStaff = restarted.SignedClient(Staff, "staff");
         using var restartedCustomer = restarted.SignedClient(Customer, "customer");
-        await Post(restartedStaff, scan, new { token }, HttpStatusCode.Conflict);
+        using var repeatedScan = await restartedStaff.PostAsJsonAsync(scan, new { token });
+        Assert.Equal(HttpStatusCode.Conflict, repeatedScan.StatusCode);
+        var problem = await repeatedScan.Content.ReadFromJsonAsync<JsonNode>();
+        Assert.NotNull(problem);
+        Assert.Equal("Collected", Value(problem, "pickupStatus"));
         await Post(restartedStaff, handover, new { token, goodsChecked = true }, HttpStatusCode.Conflict);
         var final = await Get(restartedCustomer, CustomerRoute(Branch, id));
         Assert.Equal("Collected", Value(final, "status"));
