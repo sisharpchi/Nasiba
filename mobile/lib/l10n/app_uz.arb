@@ -67,11 +67,111 @@
   "variableContents": "To‘plam tarkibi kunlik mavjud mahsulotlarga qarab o‘zgaradi.",
   "allergensUnknown": "Ma’lumot berilmagan",
   "offerAllergens": "Allergenlar · {value}",
-  "@offerAllergens": {"placeholders": {"value": {"type": "String"}}},
+  "@offerAllergens": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "offerCount": "Mavjud {quantity}",
-  "@offerCount": {"placeholders": {"quantity": {"type": "int"}}},
+  "@offerCount": {
+    "placeholders": {
+      "quantity": {
+        "type": "int"
+      }
+    }
+  },
   "offerPrice": "{amount} so‘m",
-  "@offerPrice": {"placeholders": {"amount": {"type": "num", "format": "decimalPattern"}}},
+  "@offerPrice": {
+    "placeholders": {
+      "amount": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "packageExpiry": "Yaroqlilik sanasi · {value}",
-  "@packageExpiry": {"placeholders": {"value": {"type": "String"}}}
+  "@packageExpiry": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "reservations": "Buyurtmalar",
+  "customerUnauthorized": "Xaridorning sinov sessiyasi yaroqsiz yoki muddati tugagan.",
+  "reservationMissing": "Buyurtma topilmadi.",
+  "reservationConflict": "Buyurtmani yangilang va holatini tekshiring. Qoldiq yoki muddat o‘zgargan bo‘lishi mumkin.",
+  "reservationNetwork": "Ulanish uzildi. Amal natijasini yangilab tekshiring.",
+  "cancellationUnavailable": "Bekor qilish muddati tugagan yoki buyurtma yopilgan.",
+  "customerTestToken": "Xaridor sinov tokeni",
+  "branchReference": "Filial identifikatori",
+  "reservationReference": "Buyurtma raqami",
+  "openOrder": "Buyurtmani ochish",
+  "customerAccessPending": "Buyurtma berish pilot kirishi ochilgach ishlaydi.",
+  "reserve": "Band qilish",
+  "clickPay": "Click orqali to‘lash",
+  "checkoutUnavailable": "Click to‘lov sahifasini ochib bo‘lmadi.",
+  "awaitingPayment": "To‘lov kutilmoqda",
+  "paymentPending": "Click to‘lovni tekshirmoqda. Holatni yangilang.",
+  "paymentFailed": "To‘lov o‘tmadi. Qayta urinib ko‘ring.",
+  "orderPaid": "To‘langan · Filial tayyorlamoqda",
+  "orderReady": "Olib ketishga tayyor",
+  "orderCancelled": "Buyurtma bekor qilindi",
+  "branchCancelled": "Filial buyurtmani bekor qildi",
+  "orderExpired": "Buyurtma muddati tugadi",
+  "missedPickup": "Olib ketish vaqti o‘tdi. To‘lov qaytarilmaydi.",
+  "orderCollected": "Topshirildi",
+  "pickupQr": "Buyurtmani olib ketish QR kodi",
+  "qrWait": "Buyurtma tayyor bo‘lishini kuting.",
+  "cancelOrder": "Buyurtmani bekor qilish",
+  "confirm": "Tasdiqlash",
+  "noRefundPreview": "To‘lovdan qaytariladigan summa yo‘q. Buyurtmani bekor qilasizmi?",
+  "scanPickup": "QR kodni skanerlash",
+  "goodsChecked": "Mahsulotlar va miqdorni tekshirdim",
+  "recordHandover": "Topshirilganini qayd etish",
+  "markReady": "Tayyor deb belgilash",
+  "noOrders": "Navbatda buyurtmalar yo‘q.",
+  "pickupDenied": "Hozir topshirib bo‘lmaydi. To‘lov, tayyorlik, vaqt va oldingi topshirishni tekshiring.",
+  "cameraUnavailable": "Kamerani ochib bo‘lmadi. Sozlamalarda ruxsatni tekshiring.",
+  "cart": "Tanlangan takliflar",
+  "addToOrder": "Buyurtmaga qo‘shish",
+  "removeLine": "Olib tashlash",
+  "samePickup": "Bitta buyurtma uchun filial va olib ketish vaqti bir xil bo‘lishi kerak.",
+  "refundPreview": "Qaytariladigan summa · {value}",
+  "@refundPreview": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "pendingRefund": "Qaytarish kutilmoqda · {value}",
+  "@pendingRefund": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "payDeadline": "To‘lov muddati · {value}",
+  "@payDeadline": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "addedToOrder": "{name} · Tanlandi {count}",
+  "@addedToOrder": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

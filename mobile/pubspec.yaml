@@ -16,6 +16,10 @@ dependencies:
   http: ^1.6.0
   intl: any
   material_ui: ^1.1.0
+  mobile_scanner: ^7.5.0
+  qr_flutter: ^4.1.0
+  url_launcher: ^6.3.3
+  uuid: ^4.6.0
 
 dev_dependencies:
   flutter_test:
