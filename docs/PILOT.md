@@ -28,4 +28,6 @@ Complete the [draft partner terms](partner-terms.md) with each branch.
 
 Verify the contact channel, shift owner, package and refrigerated storage checks, allergen procedures, online payment, receipt and refund handling, dated pickup windows, complaint handling, and the ability to find affected reservations. For an unsafe product, pause the affected offer and record the reason. Reopen it after the responsible person verifies the correction.
 
+Record the approved build version, selected platform and distribution route under D09. Verify installation and the expected roles on a customer device and a staff device. Record the account deletion request route, responsible person, identity check, retention exceptions and outcomes from a synthetic rehearsal before closed pilot sales.
+
 Verify fiscal and online trading requirements for the launch date. Law O‘RQ-1173 on electronic commerce takes effect on December 12, 2026. [O‘RQ-1173](https://lex.uz/docs/-8468724)

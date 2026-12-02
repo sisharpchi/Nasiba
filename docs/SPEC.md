@@ -7,7 +7,7 @@ A customer finds discounted food at a nearby branch, reserves the desired quanti
 ## 2. MVP Scope
 
 - **Flutter/Dart mobile app.** List and map, offer type and category filters, directions to the branch, offer details, reservations, online payment, status, and pickup QR codes.
-- **.NET 10 backend.** Manages branches, offers, batches, allocations, reservations, payments, handovers, and permissions. Partner and pilot operator actions follow the same product rules.
+- **.NET 10 backend.** A shared HTTP API manages branches, offers, batches, allocations, reservations, payments, handovers and permissions. A transactional database preserves these records across restarts and coordinates changes from different clients and API instances.
 - **React public landing page.** Explains Nasiba, both offer types, pickup, pilot coverage, and how to become a partner. The public site directs visitors to the mobile app to reserve during the pilot.
 - **Partner workflow.** Publish items and bags, update inventory, prepare reservations, scan customer pickup QR codes, and report incidents. A role-specific area in the Flutter app is proposed for the MVP.
 - **Later changes.** ERP/POS integration, delivery, multi-branch orders, and a Telegram Mini App. The pilot will help determine which of these to pursue.
@@ -51,6 +51,7 @@ Both offer types appear on the same map and list. A branch can publish both. Dis
 | NAS-13 | Branch staff publish the pickup date, start time, and end time in branch local time. Both offer types use the branch’s daily pickup window. A window must fit opening hours and food-safety limits for the offer. The customer sees the exact window before reserving. |
 | NAS-14 | A reservation retains the published pickup window. Schedule updates apply to new reservations. If a branch cannot honor an existing paid reservation, notify the customer and handle it through cancellation and refund. |
 | NAS-15 | Expired unpaid holds cannot become valid reservations through late payment. Verified late charges, duplicate charges, and branch-cancelled paid reservations enter refund handling. Duplicate provider confirmations update the reservation only once. |
+| NAS-16 | Customers can request cancellation from their own reservation. Show eligibility and the effect on payment before confirmation, then show the reservation outcome and any applicable refund status. Evaluate D08 and D10 on the server at confirmation. |
 
 ## 6. Reservation States
 
