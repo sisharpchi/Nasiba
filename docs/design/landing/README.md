@@ -11,4 +11,4 @@ The partner link in the header leads to the proposed partner section. Set its ex
 
 The design uses the local discovery, short pickup instructions, and distinct partner entry points found in the two public references. Nasiba's layout, wording and mock offer details are original. [Too Good To Go app walkthrough](https://www.toogoodtogo.com/en-us/how-does-the-app-work) · [Sirly](https://sirly.uz/) · [Marketplace study](../../research/marketplace-reference.md)
 
-The founder review is pending. Record the approval date, edits to the mobile and desktop layouts, approved copy, public coverage, partner destination, and pilot status before #11. The React version is a separate D09 technical choice. Publication requires the founder’s authorization.
+On December 2, 2026, the founder approved both layouts and the Uzbek Latin copy as the basis for React and confirmed the preparation status. Public coverage and the live partner destination remain pending. Publication requires the founder’s authorization.
