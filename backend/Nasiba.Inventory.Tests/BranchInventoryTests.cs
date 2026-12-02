@@ -85,6 +85,40 @@ public sealed class BranchInventoryTests
     }
 
     [Fact]
+    public async Task TwoReservationAttemptsClaimTheLastBatchUnitOnce()
+    {
+        inventory.PublishBatch(Staff, EarlyBatch, BranchPublicationTests.Kefir, total: 20, allocated: 1, unitPrice: 5_000m);
+        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var firstReady = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var secondReady = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        Task<bool> AttemptReservation(TaskCompletionSource ready) => Task.Run(async () =>
+        {
+            ready.SetResult();
+            await start.Task;
+            return inventory.TryReserveUnit(EarlyBatch);
+        });
+
+        var firstAttempt = AttemptReservation(firstReady);
+        var secondAttempt = AttemptReservation(secondReady);
+        try
+        {
+            await Task.WhenAll(firstReady.Task, secondReady.Task).WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        finally
+        {
+            start.SetResult();
+        }
+
+        var outcomes = await Task.WhenAll(firstAttempt, secondAttempt);
+
+        Assert.Single(outcomes, succeeded => succeeded);
+        Assert.Single(outcomes, succeeded => !succeeded);
+        Assert.Equal(new BatchAvailability(20, 0, 1, 5_000m), inventory.GetBatch(Staff, EarlyBatch));
+        Assert.Empty(inventory.ListOffers().Items);
+    }
+
+    [Fact]
     public async Task ConcurrentReservationAndTransferCountTheLastUnitOnce()
     {
         inventory.PublishBatch(Staff, EarlyBatch, BranchPublicationTests.Kefir, total: 20, allocated: 1, unitPrice: 5_000m);

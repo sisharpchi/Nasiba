@@ -67,7 +67,7 @@ Follow the [delivery workflow](../../../docs/engineering/git-and-releases.md). U
   - Test verified, failed, pending, mismatched, duplicate and late payment. Distinguish a repeated callback from a second charge. Assert the resulting order, payment and refund records.
   - Check QR creation before payment and reuse after preparation. Reject unpaid, unready, wrong-branch, wrong-date, early, end-time and repeated scans. Include an eligible start-time scan and concurrent attempts on two staff devices or equivalent concurrent clients.
   - Verify that customer A cannot read, obtain the QR for, or cancel customer B's reservation. Exercise eligible cancellation, replay, a cutoff passed during confirmation, and refund status under a test policy.
-  - **Evidence** — Link each relevant scenario in offer-inventory, reservations, online-payments, pickup and pilot-operations to a test and its observed result. Record any remaining integration or device coverage.
+  - **Evidence** — [Reservation, payment, and pickup evidence](../../../docs/engineering/testing.md#reservation-payment-and-pickup-evidence) records the in-process last-unit and cutoff checks. Link each remaining scenario to its observed result when the reservation, payment, and pickup entry points are available. Track integration and device coverage separately in the same evidence.
 
 - [ ] 3.2 [#7](https://github.com/sisharpchi/Nasiba/issues/7) — Implement reservation through staff handover.
   - **Owner** — Backend / mobile.
