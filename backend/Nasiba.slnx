@@ -1,4 +1,6 @@
 <Solution>
+  <Project Path="Nasiba.Api/Nasiba.Api.csproj" />
+  <Project Path="Nasiba.Api.Tests/Nasiba.Api.Tests.csproj" />
   <Project Path="Nasiba.Inventory/Nasiba.Inventory.csproj" />
   <Project Path="Nasiba.Inventory.Tests/Nasiba.Inventory.Tests.csproj" />
 </Solution>

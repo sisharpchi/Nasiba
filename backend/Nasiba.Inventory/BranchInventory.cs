@@ -30,6 +30,69 @@ public sealed class BranchInventory
         staff = [.. assignedStaff];
     }
 
+    internal static BranchInventory Restore(BranchSnapshot state, TimeProvider clock)
+    {
+        var branch = new BranchProfile(state.BranchId, state.Name, state.Address,
+            TimeZoneInfo.FindSystemTimeZoneById(state.TimeZoneId))
+        {
+            Latitude = state.Latitude,
+            Longitude = state.Longitude
+        };
+        var inventory = new BranchInventory(branch, state.Staff, clock);
+
+        foreach (var hours in state.OpeningHours)
+        {
+            inventory.openingHours.Add(hours.Date, (hours.Opens, hours.Closes));
+        }
+
+        foreach (var window in state.Windows)
+        {
+            inventory.pickupWindows.Add(window.Date, window);
+        }
+
+        foreach (var batch in state.Batches)
+        {
+            inventory.batches.Add(batch.Key, batch.Offer);
+        }
+
+        foreach (var bag in state.Bags)
+        {
+            inventory.bags.Add(bag.Id, bag.Offer);
+        }
+
+        foreach (var transfer in state.Transfers)
+        {
+            inventory.transferredUnits.Add((transfer.Batch, transfer.BagId), transfer.Quantity);
+        }
+
+        inventory.offerChanges.AddRange(state.Changes);
+        return inventory;
+    }
+
+    internal BranchSnapshot Capture()
+    {
+        lock (inventoryLock)
+        {
+            return new BranchSnapshot(branch.Id, branch.Name, branch.Address, branch.TimeZone.Id,
+                branch.Latitude, branch.Longitude, [.. staff],
+                openingHours.Select(entry => new DatedOpeningHours(entry.Key, entry.Value.Opens, entry.Value.Closes)).ToArray(),
+                [.. pickupWindows.Values],
+                batches.Select(entry => new BatchState(entry.Key, entry.Value)).ToArray(),
+                bags.Select(entry => new BagState(entry.Key, entry.Value)).ToArray(),
+                transferredUnits.Select(entry => new StockTransfer(entry.Key.Batch, entry.Key.Bag, entry.Value)).ToArray(),
+                [.. offerChanges]);
+        }
+    }
+
+    internal void ReplaceStaff(IReadOnlyCollection<Guid> assignedStaff)
+    {
+        lock (inventoryLock)
+        {
+            staff.Clear();
+            staff.UnionWith(assignedStaff);
+        }
+    }
+
     public void SetOpeningHours(Guid staffId, DateOnly date, TimeOnly opens, TimeOnly closes)
     {
         RequireAssignedStaff(staffId);
@@ -73,7 +136,11 @@ public sealed class BranchInventory
         {
             RequireEligibleOffer(details, batch.ExpiryDate);
             var publication = new PublishedBatch(details, new BatchAvailability(total, allocated, 0, unitPrice));
-            batches.Add(batch, publication);
+            if (!batches.TryAdd(batch, publication))
+            {
+                throw new InvalidOperationException("The batch is already published.");
+            }
+
             RecordBatchChange(staffId, batch, publication);
         }
     }
@@ -333,7 +400,7 @@ public sealed class BranchInventory
             publication.Stock.UnitPrice, publication.Stock.Available, publication.Paused));
     }
 
-    private void RequireAssignedStaff(Guid staffId)
+    internal void RequireAssignedStaff(Guid staffId)
     {
         if (!staff.Contains(staffId))
         {
@@ -341,7 +408,7 @@ public sealed class BranchInventory
         }
     }
 
-    private sealed record PublishedBatch(OfferDetails Details, BatchAvailability Stock, bool Paused = false);
+    internal sealed record PublishedBatch(OfferDetails Details, BatchAvailability Stock, bool Paused = false);
 
-    private sealed record PublishedBag(OfferDetails Details, BagAvailability Stock, bool Paused = false);
+    internal sealed record PublishedBag(OfferDetails Details, BagAvailability Stock, bool Paused = false);
 }

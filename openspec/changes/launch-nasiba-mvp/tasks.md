@@ -50,13 +50,13 @@ Follow the [delivery workflow](../../../docs/engineering/git-and-releases.md). U
   - Record the staff steps and outcomes using synthetic data, including the branch, window and resulting allocations.
   - **Evidence** — Attach the workflow check or recording and the test results for the agreed surface to the PR.
 
-- [ ] 2.4 [#23](https://github.com/sisharpchi/Nasiba/issues/23) — Add the durable backend API and shared inventory storage.
+- [x] 2.4 [#23](https://github.com/sisharpchi/Nasiba/issues/23) — Add the durable backend API and shared inventory storage.
   - **Owner** — Backend / technical owner.
   - **Prerequisites** — #4 supplies branch, offer and allocation behavior.
   - Document the public offer and assigned-staff HTTP operations. Run authorization checks with synthetic identities.
   - Apply versioned migrations and verify that branches, offers, windows and quantities survive restart. Run two API instances against one database and verify that two operations cannot claim the same last unit.
   - Record transaction and migration conventions and apply them to the reservation and payment records in #7.
-  - **Evidence** — Link the API contract, migrations and database integration results in the PR.
+  - **Evidence** — [HTTP contracts and #7 transaction conventions](../../../docs/engineering/inventory-api.md), [initial migration](../../../backend/Nasiba.Api/Migrations/001_branch_inventory.sql) and [PostgreSQL verification](../../../docs/engineering/testing.md#durable-inventory-api-tests). The four HTTP integration tests passed, including fresh migration, restart, assigned-staff access and contention across two API instances.
 
 ## 3. G3 · Reservations, payments and pickup
 
