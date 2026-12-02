@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import 'l10n/generated/app_localizations.dart';
 import 'staff_model.dart';
+import 'staff_pickup_page.dart';
 import 'staff_repository.dart';
 
 class StaffPage extends StatefulWidget {
@@ -41,6 +42,21 @@ class _StaffPageState extends State<StaffPage> {
         appBar: AppBar(
           title: Text(l.title),
           actions: [
+            if (model.connected)
+              IconButton(
+                tooltip: l.reservations,
+                icon: const Icon(Icons.qr_code_scanner),
+                onPressed: model.busy
+                    ? null
+                    : () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (context) => StaffPickupPage(
+                            repository: model.pickup,
+                            branchId: model.repository.branchId,
+                          ),
+                        ),
+                      ),
+              ),
             if (model.connected)
               TextButton(
                 onPressed: model.busy ? null : _disconnect,

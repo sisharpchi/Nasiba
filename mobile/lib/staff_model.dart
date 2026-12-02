@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'reservation_repository.dart';
 import 'staff_repository.dart';
 
 enum StaffFeedback {
@@ -21,6 +22,9 @@ class StaffModel extends ChangeNotifier {
   bool busy = false;
   StaffFeedback? error;
   bool _disposed = false;
+
+  ReservationRepository get pickup =>
+      ReservationRepository(repository.base, repository.client, _token!);
 
   bool get connected => _token != null && inventory != null;
 

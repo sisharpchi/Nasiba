@@ -78,7 +78,7 @@ Follow the [delivery workflow](../../../docs/engineering/git-and-releases.md). U
   - Verify reservation, payment, refund and handover durability and replay behavior across API restarts using the database introduced in #23.
   - Authorize the assigned staff member, scan the same QR, check goods and recheck eligibility at handover within the dated window, including the start and excluding the end. Record collection once. Exercise reconciliation after a valid handover loses connectivity.
   - Suspend an unsafe offer, cancel the whole affected active reservation, notify the customer and handle the paid refund. Distinguish a ready no-show from branch failure to prepare.
-  - **Evidence** — [Reservation API contract](../../../docs/engineering/reservation-api.md) and [backend verification](../../../docs/engineering/testing.md#reservation-payment-and-pickup-evidence). The Click Shop adapter has synthetic HTTP coverage. Live Click checkout and refund execution, Flutter notification presentation, and Flutter QR display and scanning remain open.
+  - **Evidence** — [Reservation API contract](../../../docs/engineering/reservation-api.md) and [backend verification](../../../docs/engineering/testing.md#reservation-payment-and-pickup-evidence). The Click Shop adapter has synthetic HTTP coverage. [Flutter synthetic verification](../../../docs/engineering/testing.md#flutter-reservation-and-pickup) covers reservation, in-app notices, QR rendering, and the scan-to-handover UI. Live Click checkout and refund execution, production sign-in, and physical camera evidence remain open.
 
 ## 4. G4 · Mobile discovery and collection
 
