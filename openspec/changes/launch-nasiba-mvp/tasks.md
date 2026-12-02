@@ -71,14 +71,14 @@ Follow the [delivery workflow](../../../docs/engineering/git-and-releases.md). U
 
 - [ ] 3.2 [#7](https://github.com/sisharpchi/Nasiba/issues/7) — Implement reservation through staff handover.
   - **Owner** — Backend / mobile.
-  - **Prerequisites** — #23 supplies shared storage. Build the backend workflow alongside the #6 acceptance tests using synthetic settings, as approved by the founder. Before live operation, the founder and branch resolve D08 timing and cancellation settings, and the founder and partner resolve applicable D10 provider and refund rules. Confirm the applicable D09 channel before delivering notifications.
+  - **Prerequisites** — #23 supplies shared storage. Build the backend workflow alongside the #6 acceptance tests using synthetic settings, as approved by the founder. Use the approved first-MVP timing and cancellation under D08, in-app notifications under D09, and Click and the refund rules under D10. Before live operation, confirm the branch procedure, Click merchant configuration and refund execution with the founder and partner.
   - Hold stock and price atomically and create the in-app QR at reservation. Accept verified payment of the held amount during the hold before allowing preparation. Show the original pickup window and issue the ready notification.
   - Handle failed attempts, expiry and payment retries. Reconcile mismatched amounts. Track refunds separately for late or distinct duplicate charges and branch-cancelled paid orders.
   - Enforce customer ownership for reservation details, QR and cancellation. Evaluate D08 and D10 at cancellation confirmation and persist the outcome and any refund once.
   - Verify reservation, payment, refund and handover durability and replay behavior across API restarts using the database introduced in #23.
   - Authorize the assigned staff member, scan the same QR, check goods and recheck eligibility at handover within the dated window, including the start and excluding the end. Record collection once. Exercise reconciliation after a valid handover loses connectivity.
   - Suspend an unsafe offer, cancel the whole affected active reservation, notify the customer and handle the paid refund. Distinguish a ready no-show from branch failure to prepare.
-  - **Evidence** — [Reservation API contract](../../../docs/engineering/reservation-api.md) and [backend verification](../../../docs/engineering/testing.md#reservation-payment-and-pickup-evidence). Live provider and refund execution, notification delivery, and Flutter QR display and scanning remain open.
+  - **Evidence** — [Reservation API contract](../../../docs/engineering/reservation-api.md) and [backend verification](../../../docs/engineering/testing.md#reservation-payment-and-pickup-evidence). The Click Shop adapter has synthetic HTTP coverage. Live Click checkout and refund execution, Flutter notification presentation, and Flutter QR display and scanning remain open.
 
 ## 4. G4 · Mobile discovery and collection
 

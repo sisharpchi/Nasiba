@@ -44,22 +44,24 @@ Both offer types appear on the same map and list. A branch can publish both. Dis
 | NAS-06 | Creating a reservation generates its pickup QR code and displays it in the customer’s reservation details. The same QR code remains available through payment and preparation. The app shows whether pickup is available. A reservation belongs to one branch and one dated pickup window. It may contain both offer types when they share that window. |
 | NAS-07 | When a reservation is cancelled or uncollected, staff make the allocation available again after confirming the food is still available and fit for sale. |
 | NAS-08 | An offer closes when the product or shift cutoff is reached. The system blocks reservations and handovers involving ineligible food or food outside the approved window. Follow the manufacturer's storage instructions. A bag uses the earliest applicable cutoff of its contents. |
-| NAS-09 | The customer reserves first, then pays the reserved total online before the hold expires. Verified payment is required for preparation and pickup. Staff scan the pickup QR code from the customer’s app. The QR code belongs to one reservation and branch and is redeemable once, after verified payment and preparation, during the published pickup window. |
+| NAS-09 | The customer reserves first, then pays the reserved total through Click. The hold lasts up to 10 minutes and ends by the original pickup start. Verified payment is required for preparation and pickup. Staff scan the pickup QR code from the customer’s app. The QR code belongs to one reservation and branch and is redeemable once, after verified payment and preparation, during the published pickup window. |
 | NAS-10 | Staff actions are limited to authorized branches. Customers can view the full details and pickup QR codes of their own reservations only. Changes to price, quantity, status, and exceptions are recorded. |
 | NAS-11 | When a quality issue or wrong batch is identified, pause the offer immediately, close affected active reservations, notify customers, and record the reason. |
 | NAS-12 | The landing page explains both offer types and the reserve, pay online, and pickup flow. Show a download link when available. Display confirmed pilot coverage and contact details. |
 | NAS-13 | Branch staff publish the pickup date, start time, and end time in branch local time. Both offer types use the branch’s daily pickup window. A window must fit opening hours and food-safety limits for the offer. The customer sees the exact window before reserving. |
 | NAS-14 | A reservation retains the published pickup window. Schedule updates apply to new reservations. If a branch cannot honor an existing paid reservation, notify the customer and handle it through cancellation and refund. |
 | NAS-15 | Expired unpaid holds cannot become valid reservations through late payment. Verified late charges, duplicate charges, and branch-cancelled paid reservations enter refund handling. Duplicate provider confirmations update the reservation only once. |
-| NAS-16 | Customers can request cancellation from their own reservation. Show eligibility and the effect on payment before confirmation, then show the reservation outcome and any applicable refund status. Evaluate D08 and D10 on the server at confirmation. |
+| NAS-16 | Customers can request cancellation from their own reservation. Show eligibility and the effect on payment before confirmation, then show the reservation outcome and any applicable refund status. Evaluate D08 and D10 on the server at confirmation. Customers can cancel before the original pickup start and receive a full refund if paid. |
+
+The first MVP shows ready and branch cancellation notifications in the app.
 
 ## 6. Reservation States
 
 | State | Next state and condition |
 | --- | --- |
 | Awaiting payment | Units and price are held. Verified payment during the hold → Paid, awaiting preparation. Unpaid hold expires → Expired. Eligible cancellation → Cancelled. |
-| Paid, awaiting preparation | Staff verify the allocation → Ready. Branch cannot fulfill → Cancelled with refund handling. If the pickup window ends before fulfillment, treat it as a branch failure. |
-| Ready | Verified payment, successful QR scan, correct branch and goods, and the published pickup window → Collected. Valid cancellation or quality issue → Cancelled with the applicable refund handling. Pickup window ends without collection → Expired. |
+| Paid, awaiting preparation | Staff verify the allocation → Ready. Branch cannot fulfill → Cancelled with refund handling. If the pickup window starts before preparation is confirmed, cancel as a branch failure and initiate a full refund. |
+| Ready | Verified payment, successful QR scan, correct branch and goods, and the published pickup window → Collected. Valid cancellation or quality issue → Cancelled with the applicable refund handling. Pickup window ends without collection → Expired as a ready no-show, with no refund. |
 | Collected / Cancelled / Expired | Terminal state. Repeating the same action creates no additional handover or allocation. |
 
 Product expiry, payment hold expiry, and the pickup cutoff are separate data points. Payment and refund status are tracked independently of the reservation state. Customer cancellations and missed pickups follow the policy in D10.

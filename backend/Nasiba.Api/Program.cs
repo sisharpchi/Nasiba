@@ -48,6 +48,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapInventory();
 app.MapReservations();
+app.MapClickShop();
 
 await app.Services.GetRequiredService<InventoryDatabase>().Migrate(app.Lifetime.ApplicationStopping);
 await app.RunAsync();

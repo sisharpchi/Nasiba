@@ -32,6 +32,8 @@ internal sealed class Reservation
     public DateTimeOffset HoldUntil { get; init; }
     public DateTimeOffset PickupStarts { get; init; }
     public DateTimeOffset PickupEnds { get; init; }
+    [JsonIgnore]
+    public DateTimeOffset PaymentDeadline => HoldUntil < PickupStarts ? HoldUntil : PickupStarts;
     public decimal Total { get; init; }
     public string PickupToken { get; init; } = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
     public ReservationStatus Status { get; set; }
@@ -48,12 +50,12 @@ internal sealed class Reservation
 
     public void CloseAtDeadline(DateTimeOffset now)
     {
-        if (Status == ReservationStatus.AwaitingPayment && now >= HoldUntil)
+        if (Status == ReservationStatus.AwaitingPayment && now >= PaymentDeadline)
         {
             Status = ReservationStatus.Expired;
             ClosureReason = "PaymentHoldExpired";
         }
-        else if (Status == ReservationStatus.Paid && now >= PickupEnds)
+        else if (Status == ReservationStatus.Paid && now >= PickupStarts)
         {
             Cancel("BranchUnprepared", refundPaid: true);
         }

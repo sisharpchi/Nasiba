@@ -25,6 +25,18 @@ internal static class ReservationEndpoints
             InventoryDatabase db, TimeProvider clock, CancellationToken ct) =>
             WithOwner(db, clock, branchId, reservationId, Subject(user), (order, _) =>
                 Results.Ok(new { token = order.PickupToken, status = order.Status.ToString() }), ct));
+        customers.MapGet("/{reservationId:guid}/notifications",
+            (Guid branchId, Guid reservationId, ClaimsPrincipal user, InventoryDatabase db, TimeProvider clock, CancellationToken ct) =>
+                db.Change(branchId, async (_, store) =>
+                {
+                    if (await store.Find(branchId, reservationId) is not { } order || order.CustomerId != Subject(user))
+                    {
+                        return Results.NotFound();
+                    }
+
+                    await store.ApplyDeadline(order, clock.GetUtcNow());
+                    return Results.Ok(await store.ReadNotificationKinds(reservationId));
+                }, ct));
         customers.MapGet("/{reservationId:guid}/cancellation", (Guid branchId, Guid reservationId, ClaimsPrincipal user,
             InventoryDatabase db, TimeProvider clock, IConfiguration config, CancellationToken ct) =>
             WithOwner(db, clock, branchId, reservationId, Subject(user), (order, now) =>
@@ -127,7 +139,7 @@ internal static class ReservationEndpoints
                     Pickup = window,
                     PickupStarts = start,
                     PickupEnds = end,
-                    HoldUntil = hold < end ? hold : end,
+                    HoldUntil = hold < start ? hold : start,
                     Total = lines.Sum(line => line.Offer.Quantity * line.UnitPrice)
                 };
                 if (order.HoldUntil <= now)
@@ -306,7 +318,7 @@ internal static class ReservationEndpoints
             return result;
         }, ct);
 
-    private static Task<IResult> WithOwner(InventoryDatabase db, TimeProvider clock, Guid branchId, Guid reservationId,
+    internal static Task<IResult> WithOwner(InventoryDatabase db, TimeProvider clock, Guid branchId, Guid reservationId,
         Guid customerId, Func<Reservation, DateTimeOffset, IResult> action, CancellationToken ct) =>
         db.Change(branchId, async (_, store) =>
         {
@@ -427,7 +439,7 @@ internal static class ReservationEndpoints
         return TimeZoneInfo.ConvertTimeToUtc(local, zone);
     }
 
-    private static Guid Subject(ClaimsPrincipal user) => Guid.Parse(user.FindFirst("sub")!.Value);
+    internal static Guid Subject(ClaimsPrincipal user) => Guid.Parse(user.FindFirst("sub")!.Value);
     private static IResult Conflict(string detail) => Results.Problem(statusCode: 409, detail: detail);
 
     private static object CustomerView(Reservation order) => new
@@ -435,7 +447,7 @@ internal static class ReservationEndpoints
         order.Id,
         order.BranchId,
         order.Pickup,
-        order.HoldUntil,
+        holdUntil = order.PaymentDeadline,
         order.Lines,
         order.Total,
         order.PickupToken,
