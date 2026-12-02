@@ -40,6 +40,8 @@ Staff batches are returned as `{ key, offer }` and bags as `{ id, offer }`. Each
 
 Invalid inputs return `400`. Missing or invalid credentials return `401`, and insufficient permissions return `403`. An unknown branch or an edit or pause of an unknown offer returns `404`. State conflicts, including publication against an unavailable or unsafe pickup window and a transfer that cannot claim stock, return `409`. Each accepted transfer moves one unit. After an interrupted transfer response, refresh inventory before deciding whether to submit another transfer.
 
+See the [reservation and pickup API](reservation-api.md) for customer orders, cancellation, payment outcomes, and staff handover.
+
 ## Database conventions for issue #7
 
 - Add a numbered SQL migration in the [migrations directory](../../backend/Nasiba.Api/Migrations/) and register it in the ordered migration list. Keep applied scripts immutable. PostgreSQL serializes startup migrations through a transaction-scoped advisory lock. The schema and the applied migration record commit together. Include a data migration when changing the persisted JSON structure incompatibly.

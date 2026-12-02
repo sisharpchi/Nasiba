@@ -20,25 +20,32 @@ internal sealed class ApiFactory : WebApplicationFactory<Program>
 
     private readonly string connectionString;
 
-    public ApiFactory(string connectionString)
+    private readonly TimeProvider fixtureClock;
+    private readonly bool reservationTests;
+
+    public ApiFactory(string connectionString, TimeProvider? clock = null)
     {
         this.connectionString = connectionString;
+        fixtureClock = clock ?? new FixtureClock();
+        reservationTests = clock is not null;
         UseKestrel(0);
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Production");
+        builder.UseEnvironment(reservationTests ? "Testing" : "Production");
         builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
             new Dictionary<string, string?>
             {
                 ["ConnectionStrings:Nasiba"] = connectionString,
                 ["Authentication:Authority"] = Issuer,
-                ["Authentication:Audience"] = Audience
+                ["Authentication:Audience"] = Audience,
+                ["Reservations:HoldMinutes"] = reservationTests ? "10" : null,
+                ["Reservations:RefundPaidCancellation"] = reservationTests ? "true" : null
             }));
         builder.ConfigureServices(services =>
         {
-            services.AddSingleton<TimeProvider>(new FixtureClock());
+            services.AddSingleton<TimeProvider>(fixtureClock);
             services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
             {
                 var metadata = new OpenIdConnectConfiguration { Issuer = Issuer };
@@ -48,11 +55,11 @@ internal sealed class ApiFactory : WebApplicationFactory<Program>
         });
     }
 
-    public HttpClient SignedClient(Guid subject, string role)
+    public HttpClient SignedClient(Guid subject, params string[] roles)
     {
         var client = CreateClient();
         var token = new JwtSecurityToken(Issuer, Audience,
-            [new Claim("sub", subject.ToString()), new Claim("role", role)],
+            [new Claim("sub", subject.ToString()), .. roles.Select(role => new Claim("role", role))],
             expires: DateTime.UtcNow.AddHours(1),
             signingCredentials: new SigningCredentials(SigningKey, SecurityAlgorithms.HmacSha256));
         client.DefaultRequestHeaders.Authorization =

@@ -6,7 +6,7 @@ public sealed record BatchAvailability(int Total, int Available, int Reserved, d
 
 public sealed record BagAvailability(int Available, decimal UnitPrice);
 
-public sealed class BranchInventory
+public sealed partial class BranchInventory
 {
     private readonly BranchProfile branch;
     private readonly TimeProvider clock;
@@ -244,8 +244,9 @@ public sealed class BranchInventory
         lock (inventoryLock)
         {
             var previous = bags[bagId];
+            ArgumentOutOfRangeException.ThrowIfLessThan(prepared, previous.Reserved);
             RequireEligibleOffer(details, ingredientCutoff: EarliestTransferredCutoff(bagId));
-            var publication = previous with { Details = details, Stock = new BagAvailability(prepared, unitPrice) };
+            var publication = previous with { Details = details, Stock = new BagAvailability(prepared - previous.Reserved, unitPrice) };
             bags[bagId] = publication;
             RecordBagChange(staffId, bagId, publication);
         }
@@ -256,10 +257,15 @@ public sealed class BranchInventory
         RequireAssignedStaff(staffId);
         lock (inventoryLock)
         {
-            var publication = batches[batch] with { Paused = true };
-            batches[batch] = publication;
-            RecordBatchChange(staffId, batch, publication);
+            PauseBatchCore(staffId, batch);
         }
+    }
+
+    private void PauseBatchCore(Guid actor, BatchKey batch)
+    {
+        var publication = batches[batch] with { Paused = true };
+        batches[batch] = publication;
+        RecordBatchChange(actor, batch, publication);
     }
 
     public void PauseBag(Guid staffId, Guid bagId)
@@ -267,10 +273,15 @@ public sealed class BranchInventory
         RequireAssignedStaff(staffId);
         lock (inventoryLock)
         {
-            var publication = bags[bagId] with { Paused = true };
-            bags[bagId] = publication;
-            RecordBagChange(staffId, bagId, publication);
+            PauseBagCore(staffId, bagId);
         }
+    }
+
+    private void PauseBagCore(Guid actor, Guid bagId)
+    {
+        var publication = bags[bagId] with { Paused = true };
+        bags[bagId] = publication;
+        RecordBagChange(actor, bagId, publication);
     }
 
     public BranchOffers ListOffers()
@@ -295,7 +306,7 @@ public sealed class BranchInventory
                 var ingredients = TransferredBatches(bagId).ToArray();
                 var cutoff = ingredients.Min(batch => (DateTime?)BatchCutoff(batch, batches[batch]));
                 var window = EligibleWindow(publication.Details, now, cutoff);
-                if (!publication.Paused && publication.Stock.Available > 0 && window is not null)
+                if (!publication.Paused && publication.Stock.Available > 0 && window is not null && ingredients.All(key => !batches[key].Paused))
                 {
                     var details = publication.Details;
                     var allergens = ingredients.Select(batch => batches[batch].Details.AllergenInformation)
@@ -460,5 +471,8 @@ public sealed class BranchInventory
 
     internal sealed record PublishedBatch(OfferDetails Details, BatchAvailability Stock, bool Paused = false);
 
-    internal sealed record PublishedBag(OfferDetails Details, BagAvailability Stock, bool Paused = false);
+    internal sealed record PublishedBag(OfferDetails Details, BagAvailability Stock, bool Paused = false)
+    {
+        public int Reserved { get; init; }
+    }
 }

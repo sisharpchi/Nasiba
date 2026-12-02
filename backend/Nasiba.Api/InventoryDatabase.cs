@@ -7,7 +7,7 @@ namespace Nasiba.Api;
 
 internal sealed class InventoryDatabase(NpgsqlDataSource dataSource, TimeProvider clock)
 {
-    private static readonly string[] Migrations = ["001_branch_inventory.sql"];
+    private static readonly string[] Migrations = ["001_branch_inventory.sql", "002_reservations.sql"];
 
     public async Task Migrate(CancellationToken cancellationToken)
     {
@@ -78,7 +78,11 @@ internal sealed class InventoryDatabase(NpgsqlDataSource dataSource, TimeProvide
         return await command.ExecuteScalarAsync(cancellationToken) is string state ? Restore(state) : null;
     }
 
-    public async Task<IResult> Change(Guid branchId, Func<BranchInventory, IResult> change, CancellationToken cancellationToken)
+    public Task<IResult> Change(Guid branchId, Func<BranchInventory, IResult> change, CancellationToken cancellationToken) =>
+        Change(branchId, (branch, _) => Task.FromResult(change(branch)), cancellationToken);
+
+    internal async Task<IResult> Change(Guid branchId, Func<BranchInventory, ReservationStore, Task<IResult>> change,
+        CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, cancellationToken);
@@ -91,7 +95,7 @@ internal sealed class InventoryDatabase(NpgsqlDataSource dataSource, TimeProvide
         }
 
         var branch = Restore(state);
-        var result = change(branch);
+        var result = await change(branch, new ReservationStore(connection, transaction, cancellationToken));
         if (result is not IStatusCodeHttpResult { StatusCode: >= 200 and < 300 })
         {
             return result;

@@ -60,25 +60,25 @@ Follow the [delivery workflow](../../../docs/engineering/git-and-releases.md). U
 
 ## 3. G3 · Reservations, payments and pickup
 
-- [ ] 3.1 [#6](https://github.com/sisharpchi/Nasiba/issues/6) — Test reservation, payment and pickup rules.
+- [x] 3.1 [#6](https://github.com/sisharpchi/Nasiba/issues/6) — Test reservation, payment and pickup rules.
   - **Owner** — Backend / mobile.
   - **Prerequisites** — #3, #4 and #5 as specified by G2. Use controlled time, synthetic amounts and provider events for test cases.
   - Test a mixed same-branch, same-window order, all-or-nothing failure, different branches or windows, request retry and competing attempts for the last unit. On cancellation or hold expiry, require staff to recheck stock before resale.
   - Test verified, failed, pending, mismatched, duplicate and late payment. Distinguish a repeated callback from a second charge. Assert the resulting order, payment and refund records.
   - Check QR creation before payment and reuse after preparation. Reject unpaid, unready, wrong-branch, wrong-date, early, end-time and repeated scans. Include an eligible start-time scan and concurrent attempts on two staff devices or equivalent concurrent clients.
   - Verify that customer A cannot read, obtain the QR for, or cancel customer B's reservation. Exercise eligible cancellation, replay, a cutoff passed during confirmation, and refund status under a test policy.
-  - **Evidence** — [Reservation, payment, and pickup evidence](../../../docs/engineering/testing.md#reservation-payment-and-pickup-evidence) records the in-process last-unit and cutoff checks. Link each remaining scenario to its observed result when the reservation, payment, and pickup entry points are available. Track integration and device coverage separately in the same evidence.
+  - **Evidence** — [Reservation, payment, and pickup evidence](../../../docs/engineering/testing.md#reservation-payment-and-pickup-evidence) records signed HTTP tests against PostgreSQL for the reservation, payment, refund, cancellation, and pickup scenarios. The tests include two API instances and synthetic provider events. Live provider and physical device coverage is tracked in #7 and #9.
 
 - [ ] 3.2 [#7](https://github.com/sisharpchi/Nasiba/issues/7) — Implement reservation through staff handover.
   - **Owner** — Backend / mobile.
-  - **Prerequisites** — #6 and #23. Founder and branch resolve D08 timing and cancellation settings. Founder and partner resolve applicable D10 provider and refund rules. Confirm the applicable D09 channel before delivering notifications.
+  - **Prerequisites** — #23 supplies shared storage. Build the backend workflow alongside the #6 acceptance tests using synthetic settings, as approved by the founder. Before live operation, the founder and branch resolve D08 timing and cancellation settings, and the founder and partner resolve applicable D10 provider and refund rules. Confirm the applicable D09 channel before delivering notifications.
   - Hold stock and price atomically and create the in-app QR at reservation. Accept verified payment of the held amount during the hold before allowing preparation. Show the original pickup window and issue the ready notification.
   - Handle failed attempts, expiry and payment retries. Reconcile mismatched amounts. Track refunds separately for late or distinct duplicate charges and branch-cancelled paid orders.
   - Enforce customer ownership for reservation details, QR and cancellation. Evaluate D08 and D10 at cancellation confirmation and persist the outcome and any refund once.
   - Verify reservation, payment, refund and handover durability and replay behavior across API restarts using the database introduced in #23.
   - Authorize the assigned staff member, scan the same QR, check goods and recheck eligibility at handover within the dated window, including the start and excluding the end. Record collection once. Exercise reconciliation after a valid handover loses connectivity.
   - Suspend an unsafe offer, cancel the whole affected active reservation, notify the customer and handle the paid refund. Distinguish a ready no-show from branch failure to prepare.
-  - **Evidence** — Record backend and provider integration results for #6 scenarios, refund outcomes and denied scans. Use approved settings for the live integration and synthetic data in the PR.
+  - **Evidence** — [Reservation API contract](../../../docs/engineering/reservation-api.md) and [backend verification](../../../docs/engineering/testing.md#reservation-payment-and-pickup-evidence). Live provider and refund execution, notification delivery, and Flutter QR display and scanning remain open.
 
 ## 4. G4 · Mobile discovery and collection
 
