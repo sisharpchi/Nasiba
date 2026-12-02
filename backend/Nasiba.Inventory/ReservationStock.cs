@@ -71,13 +71,13 @@ public sealed partial class BranchInventory
             if (stock.Batch is { } batch)
             {
                 var item = batches[batch];
-                return !item.Paused && localTime < BatchCutoff(batch, item);
+                return !item.Unsafe && localTime < BatchCutoff(batch, item);
             }
 
             var bag = bags[stock.BagId!.Value];
-            return !bag.Paused && localTime < bag.Details.SafeCutoff &&
+            return !bag.Unsafe && localTime < bag.Details.SafeCutoff &&
                 TransferredBatches(stock.BagId.Value).All(key =>
-                    !batches[key].Paused && localTime < BatchCutoff(key, batches[key]));
+                    !batches[key].Unsafe && localTime < BatchCutoff(key, batches[key]));
         }
     }
 
@@ -96,11 +96,11 @@ public sealed partial class BranchInventory
         {
             if (batch is { } key)
             {
-                PauseBatchCore(actor, key);
+                PauseBatchCore(actor, key, unsafeOffer: true);
             }
             else
             {
-                PauseBagCore(actor, bagId!.Value);
+                PauseBagCore(actor, bagId!.Value, unsafeOffer: true);
             }
         }
     }
@@ -126,10 +126,27 @@ public sealed partial class BranchInventory
 
         var bagId = request.BagId!.Value;
         var bag = bags[bagId];
-        bags[bagId] = bag with
+        var updatedBag = bag with
         {
             Reserved = bag.Reserved + (hold ? quantity : -quantity),
             Stock = bag.Stock with { Available = bag.Stock.Available + (hold ? -quantity : resell ? quantity : 0) }
         };
+        bags[bagId] = updatedBag;
+        if (!hold && !resell && updatedBag.Stock.Available == 0 && updatedBag.Reserved == 0)
+        {
+            ConsumeTransferredIngredients(bagId);
+        }
+    }
+
+    // Transfers identify the prepared bag offer. Keep the shared ingredient allocation until its last bag leaves.
+    private void ConsumeTransferredIngredients(Guid bagId)
+    {
+        foreach (var batch in TransferredBatches(bagId).ToArray())
+        {
+            var publication = batches[batch];
+            var quantity = transferredUnits[(batch, bagId)];
+            transferredUnits.Remove((batch, bagId));
+            batches[batch] = publication with { Stock = publication.Stock with { Total = publication.Stock.Total - quantity } };
+        }
     }
 }

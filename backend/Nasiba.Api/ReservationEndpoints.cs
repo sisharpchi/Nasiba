@@ -289,6 +289,7 @@ internal static class ReservationEndpoints
             }
 
             var now = clock.GetUtcNow();
+            await store.ApplyDeadline(order, now);
             if (order.Status != ReservationStatus.Ready || now < order.PickupStarts || now >= order.PickupEnds ||
                 !Safe(branch, order, now))
             {
@@ -297,7 +298,11 @@ internal static class ReservationEndpoints
             }
 
             var result = action(branch, order, now);
-            await store.Save(order);
+            if (InventoryDatabase.IsSuccess(result))
+            {
+                await store.Save(order);
+            }
+
             return result;
         }, ct);
 
@@ -311,9 +316,13 @@ internal static class ReservationEndpoints
             }
 
             var now = clock.GetUtcNow();
-            order.CloseAtDeadline(now);
+            await store.ApplyDeadline(order, now);
             var result = action(order, now);
-            await store.Save(order);
+            if (InventoryDatabase.IsSuccess(result))
+            {
+                await store.Save(order);
+            }
+
             return result;
         }, ct);
 
@@ -327,9 +336,13 @@ internal static class ReservationEndpoints
             }
 
             var now = clock.GetUtcNow();
-            order.CloseAtDeadline(now);
+            await store.ApplyDeadline(order, now);
             var result = action(branch, order, now);
-            await store.Save(order);
+            if (InventoryDatabase.IsSuccess(result))
+            {
+                await store.Save(order);
+            }
+
             return result;
         }, ct);
 

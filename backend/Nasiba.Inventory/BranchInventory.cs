@@ -261,9 +261,10 @@ public sealed partial class BranchInventory
         }
     }
 
-    private void PauseBatchCore(Guid actor, BatchKey batch)
+    private void PauseBatchCore(Guid actor, BatchKey batch, bool unsafeOffer = false)
     {
-        var publication = batches[batch] with { Paused = true };
+        var previous = batches[batch];
+        var publication = previous with { Paused = true, Unsafe = previous.Unsafe || unsafeOffer };
         batches[batch] = publication;
         RecordBatchChange(actor, batch, publication);
     }
@@ -277,9 +278,10 @@ public sealed partial class BranchInventory
         }
     }
 
-    private void PauseBagCore(Guid actor, Guid bagId)
+    private void PauseBagCore(Guid actor, Guid bagId, bool unsafeOffer = false)
     {
-        var publication = bags[bagId] with { Paused = true };
+        var previous = bags[bagId];
+        var publication = previous with { Paused = true, Unsafe = previous.Unsafe || unsafeOffer };
         bags[bagId] = publication;
         RecordBagChange(actor, bagId, publication);
     }
@@ -306,7 +308,7 @@ public sealed partial class BranchInventory
                 var ingredients = TransferredBatches(bagId).ToArray();
                 var cutoff = ingredients.Min(batch => (DateTime?)BatchCutoff(batch, batches[batch]));
                 var window = EligibleWindow(publication.Details, now, cutoff);
-                if (!publication.Paused && publication.Stock.Available > 0 && window is not null && ingredients.All(key => !batches[key].Paused))
+                if (!publication.Paused && publication.Stock.Available > 0 && window is not null && ingredients.All(key => !batches[key].Unsafe))
                 {
                     var details = publication.Details;
                     var allergens = ingredients.Select(batch => batches[batch].Details.AllergenInformation)
@@ -469,10 +471,14 @@ public sealed partial class BranchInventory
         }
     }
 
-    internal sealed record PublishedBatch(OfferDetails Details, BatchAvailability Stock, bool Paused = false);
+    internal sealed record PublishedBatch(OfferDetails Details, BatchAvailability Stock, bool Paused = false)
+    {
+        public bool Unsafe { get; init; }
+    }
 
     internal sealed record PublishedBag(OfferDetails Details, BagAvailability Stock, bool Paused = false)
     {
         public int Reserved { get; init; }
+        public bool Unsafe { get; init; }
     }
 }

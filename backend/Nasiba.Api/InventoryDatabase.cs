@@ -95,9 +95,15 @@ internal sealed class InventoryDatabase(NpgsqlDataSource dataSource, TimeProvide
         }
 
         var branch = Restore(state);
-        var result = await change(branch, new ReservationStore(connection, transaction, cancellationToken));
-        if (result is not IStatusCodeHttpResult { StatusCode: >= 200 and < 300 })
+        var store = new ReservationStore(connection, transaction, cancellationToken);
+        var result = await change(branch, store);
+        if (!IsSuccess(result))
         {
+            if (store.DeadlineTransitionRecorded)
+            {
+                await transaction.CommitAsync(cancellationToken);
+            }
+
             return result;
         }
 
@@ -108,6 +114,8 @@ internal sealed class InventoryDatabase(NpgsqlDataSource dataSource, TimeProvide
         await transaction.CommitAsync(cancellationToken);
         return result;
     }
+
+    internal static bool IsSuccess(IResult result) => result is IStatusCodeHttpResult { StatusCode: >= 200 and < 300 };
 
     private BranchInventory Restore(string json) => BranchInventory.Restore(
         JsonSerializer.Deserialize<BranchSnapshot>(json) ?? throw new InvalidDataException("Missing branch state."), clock);

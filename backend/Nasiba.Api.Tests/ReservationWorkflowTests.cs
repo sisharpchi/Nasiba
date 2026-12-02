@@ -237,7 +237,7 @@ public sealed class ReservationWorkflowTests : IAsyncLifetime
     public async Task PickupReusesQrEnforcesBoundariesAndRecordsOneHandoverAcrossApiInstances()
     {
         await using var api = NewApi();
-        await Seed(api, individual: 1, bags: 1);
+        var bag = await Seed(api, individual: 1, bags: 1);
         await Seed(api, individual: 1, bags: 1, branchId: OtherBranch);
         using var customer = api.SignedClient(Customer, "customer");
         using var staff = api.SignedClient(Staff, "staff");
@@ -264,9 +264,11 @@ public sealed class ReservationWorkflowTests : IAsyncLifetime
 
         await Post(otherStaff, scan, new { token }, HttpStatusCode.Forbidden);
         await Post(otherStaff, StaffRoute(OtherBranch) + "/pickup/scan", new { token }, HttpStatusCode.NotFound);
-        clock.Now = WorkflowClock.Start.AddDays(1);
-        await Post(staff, scan, new { token }, HttpStatusCode.Conflict);
-        clock.Now = WorkflowClock.Start.AddHours(2);
+        var endOrder = await Create(customer, Guid.NewGuid(), Bag(bag));
+        var endId = Value(endOrder, "id");
+        await Payment(provider, endId, "end-payment", "end-charge", amount: 15000);
+        await Post(staff, StaffRoute(Branch) + $"/reservations/{endId}/ready", new { }, HttpStatusCode.OK);
+        clock.Now = WorkflowClock.Start.AddDays(-1);
         await Post(staff, scan, new { token }, HttpStatusCode.Conflict);
         clock.Now = WorkflowClock.Start.AddSeconds(-1);
         await Post(staff, scan, new { token }, HttpStatusCode.Conflict);
@@ -297,6 +299,8 @@ public sealed class ReservationWorkflowTests : IAsyncLifetime
         Assert.Equal("Collected", Value(final, "status"));
         Assert.Single(final["payments"]!.AsArray());
         Assert.Empty(final["refunds"]!.AsArray());
+        clock.Now = WorkflowClock.Start.AddHours(2);
+        await Post(restartedStaff, scan, new { token = Value(endOrder, "pickupToken") }, HttpStatusCode.Conflict);
     }
 
     [Fact]
@@ -354,6 +358,17 @@ public sealed class ReservationWorkflowTests : IAsyncLifetime
         await Post(staff, StaffRoute(Branch) + $"/reservations/{noShow}/ready", new { }, HttpStatusCode.OK);
 
         clock.Now = WorkflowClock.Start.AddHours(2);
+        await Post(staff, StaffRoute(Branch) + $"/reservations/{unprepared}/ready", new { }, HttpStatusCode.Conflict);
+        await using (var connection = new NpgsqlConnection(databaseConnection))
+        {
+            await connection.OpenAsync();
+            await using var intent = new NpgsqlCommand("""
+                SELECT kind FROM reservation_notification_intents WHERE reservation_id = @id
+                """, connection);
+            intent.Parameters.AddWithValue("id", Guid.Parse(unprepared));
+            Assert.Equal("BranchCancellation", await intent.ExecuteScalarAsync());
+        }
+
         var queue = (await Get(staff, StaffRoute(Branch) + "/reservations")).AsArray();
         Assert.Equal(2, queue.Count);
         var missed = await Get(customer, CustomerRoute(Branch, noShow));
@@ -421,6 +436,41 @@ public sealed class ReservationWorkflowTests : IAsyncLifetime
         using var provider = production.SignedClient(Provider, "test-payment-provider");
         await Post(provider, path, payment, HttpStatusCode.NotFound);
         Assert.Empty((await Get(customer, CustomerRoute(Branch, id)))["payments"]!.AsArray());
+    }
+
+    [Fact]
+    public async Task SalesPauseKeepsExistingPickupValidAndLastBagConsumesTransferredStock()
+    {
+        await using var api = NewApi();
+        var bag = await Seed(api, individual: 1, bags: 1);
+        using var customer = api.SignedClient(Customer, "customer");
+        using var staff = api.SignedClient(Staff, "staff");
+        using var provider = api.SignedClient(Provider, "test-payment-provider");
+        var batch = new { barcode = "0123456789012", expiryDate = PickupDate };
+        await Post(staff, StaffRoute(Branch) + "/transfers", new { batch, bagId = bag }, HttpStatusCode.NoContent);
+        var order = await Create(customer, Guid.NewGuid(), Bag(bag));
+        var id = Value(order, "id");
+        await Payment(provider, id, "bag-paid", "bag-charge", amount: 15000);
+        await Post(staff, StaffRoute(Branch) + "/batches/pause", new { batch }, HttpStatusCode.NoContent);
+        await Post(staff, StaffRoute(Branch) + $"/bags/{bag}/pause", new { }, HttpStatusCode.NoContent);
+        await Post(staff, StaffRoute(Branch) + $"/reservations/{id}/ready", new { }, HttpStatusCode.OK);
+        clock.Now = WorkflowClock.Start;
+        var token = Value(order, "pickupToken");
+        await Post(staff, StaffRoute(Branch) + "/pickup/scan", new { token }, HttpStatusCode.OK);
+        await Post(staff, StaffRoute(Branch) + "/pickup/handover", new { token, goodsChecked = true }, HttpStatusCode.OK);
+
+        var inventory = await Get(staff, StaffRoute(Branch) + "/inventory");
+        Assert.Empty(inventory["transfers"]!.AsArray());
+        var stock = Assert.Single(inventory["batches"]!.AsArray())!["offer"]!["stock"]!;
+        Assert.Equal(19, stock["total"]!.GetValue<int>());
+        await Put(staff, StaffRoute(Branch) + "/batches", new
+        {
+            batch,
+            details = new { name = "Kefir", pickupDate = PickupDate, safeCutoff = PickupDate + "T21:00:00" },
+            total = 0,
+            allocated = 0,
+            unitPrice = 5000
+        }, HttpStatusCode.NoContent);
     }
 
     private async Task<HttpResponseMessage[]> RaceBranchRequests(Func<Task<HttpResponseMessage>> first,

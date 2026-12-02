@@ -6,6 +6,19 @@ namespace Nasiba.Api;
 
 internal sealed class ReservationStore(NpgsqlConnection connection, NpgsqlTransaction transaction, CancellationToken cancellationToken)
 {
+    public bool DeadlineTransitionRecorded { get; private set; }
+
+    public async Task ApplyDeadline(Reservation reservation, DateTimeOffset now)
+    {
+        var status = reservation.Status;
+        reservation.CloseAtDeadline(now);
+        if (reservation.Status != status)
+        {
+            await Save(reservation);
+            DeadlineTransitionRecorded = true;
+        }
+    }
+
     public async Task LockRequest(Guid customerId)
     {
         await using var command = new NpgsqlCommand(
