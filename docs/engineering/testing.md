@@ -52,3 +52,17 @@ Wait for PostgreSQL readiness before running the suite. [DurableInventoryTests](
 | `TwoApiInstancesRecordExactlyOneTransferOfTheLastUnit` | Waits for both API instances to reach the same database lock, then verifies one successful transfer, one conflict, zero remaining units, and one persisted allocation transfer. |
 
 Issue #7 covers persisted reservation replay, payment and refund handling, and single handover. Pilot device evidence is tracked separately in the MVP tasks. [Inventory API contract](inventory-api.md)
+
+## Partner Listing and Stock Workflow Evidence
+
+This is the backend portion of [issue #5](https://github.com/sisharpchi/Nasiba/issues/5), OpenSpec task 2.3. The [durable inventory tests](../../backend/Nasiba.Api.Tests/DurableInventoryTests.cs) exercise the shared API from issue #23 with a fixed clock, synthetic staff and operator identities, and disposable PostgreSQL 18.
+
+| Staff workflow | Observed result |
+| --- | --- |
+| Set the schedule for Synthetic Branch | Assigned staff set opening hours of 09:00–21:00 and pickup on 2030-12-02 from 18:00 to 20:00 in Asia/Tashkent. The API rejected a window beyond closing and a batch whose safety cutoff preceded the pickup end. |
+| Publish the packaged item and bag, then adjust stock | Staff published 3 of 20 kefir units for the first expiry batch, 1 unit for a later batch with the same barcode, and 4 prepared bakery bags. After transferring one unit from the first batch, the public listing showed 2 units for that batch and 4 prepared bags. Staff inventory recorded one transfer. The listing persisted after an API restart. |
+| Publish by barcode and expiry, and enforce branch access | The API kept the two expiry batches separate. A staff identity without an assignment received HTTP 403 when reading branch inventory or changing the pickup window. Catalog lookup, product registration, and the staff step of checking expiry on the package still need verification. |
+
+On December 2, 2026, `dotnet test --configuration Release` from `backend/` with SDK 10.0.404 and `NASIBA_TEST_POSTGRES` set to the disposable server passed 17 inventory tests and 4 HTTP integration tests. Failed and skipped counts were both zero.
+
+The staff walkthrough and its test or recording remain open. The founder and technical owner need to confirm the staff interface under [D06](../DECISIONS.md). If they select Flutter, the applicable SDK pin under D09 and the UI language under D12 must be confirmed before the first mockup. The current [HTTP contract](inventory-api.md#http-operations) accepts a barcode and expiry for batch publication. The agreed workflow still needs a supported way to look up an unknown barcode and register its product in the catalog.
