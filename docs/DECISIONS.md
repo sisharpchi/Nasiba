@@ -20,3 +20,10 @@
 | D16 | Agreed | Each task uses a separate `<type>/<task-name>` branch, pushed to `origin` with a descriptive PR to `main`. GitHub deletes the PR head branch after merge. | Founder |
 
 OpenSpec scenarios may use example values for proposed or open settings. Record the relevant decision and supporting evidence here before applying those settings to real sales.
+
+## Pilot proposals for D08–D10
+
+- **D08 and D10** — Use the start of the confirmed pickup window as the proposed cutoff for ordinary self-service cancellation. Show the exact cutoff and refund outcome before confirmation. Send an eligible paid refund back through the original payment method and show its status. The founder and partner confirm eligibility, exceptions and the real refund terms before sales.
+- **D09** — Provide an account deletion request route reachable from the mobile app. A supported request process is sufficient for the closed pilot. Record how identity is verified, which personal data is deleted, which financial records must be retained, the applicable periods, and who verifies completion before issuing the pilot build. Confirm the distribution platform and access route with the founder.
+
+The proposals use the in-app cancellation and order follow-up patterns documented by both marketplaces. Their published cutoffs differ. [Too Good To Go US terms, §§3.2–3.6](https://www.toogoodtogo.com/en-us/legal/terms-and-conditions-using-the-app) · [Sirly public offer, §9](https://sirly.uz/offer/) · [Too Good To Go privacy policy, §11](https://www.toogoodtogo.com/en-us/legal/privacy) · [Sirly privacy policy, §§7 and 10](https://sirly.uz/privacy/)

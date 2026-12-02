@@ -44,11 +44,19 @@ Follow the [delivery workflow](../../../docs/engineering/git-and-releases.md). U
 
 - [ ] 2.3 [#5](https://github.com/sisharpchi/Nasiba/issues/5) — Verify the staff listing and stock workflow.
   - **Owner** — Partner workflow / backend.
-  - **Prerequisites** — #4 supplies branch publishing. The founder and technical owner confirm the staff surface under D06. If it uses Flutter, confirm the applicable D09 SDK pin and D12 UI language for the first mockup.
+  - **Prerequisites** — #4 supplies branch publishing. #23 supplies the shared API for the integrated workflow check. The founder and technical owner confirm the staff surface under D06. If it uses Flutter, confirm the applicable D09 SDK pin and D12 UI language for the first mockup.
   - Through the agreed staff surface, set the branch-local date and pickup interval, publish a refrigerated item and a bag, adjust stock and inspect the resulting customer-facing quantities.
   - Enter an unknown barcode, add the product to the catalog, verify the package expiry and publish its batch. Deny access to another branch’s stock.
   - Record the staff steps and outcomes using synthetic data, including the branch, window and resulting allocations.
   - **Evidence** — Attach the workflow check or recording and the test results for the agreed surface to the PR.
+
+- [ ] 2.4 [#23](https://github.com/sisharpchi/Nasiba/issues/23) — Add the durable backend API and shared inventory storage.
+  - **Owner** — Backend / technical owner.
+  - **Prerequisites** — #4 supplies branch, offer and allocation behavior.
+  - Document the public offer and assigned-staff HTTP operations. Run authorization checks with synthetic identities.
+  - Apply versioned migrations and verify that branches, offers, windows and quantities survive restart. Run two API instances against one database and verify that two operations cannot claim the same last unit.
+  - Record transaction and migration conventions and apply them to the reservation and payment records in #7.
+  - **Evidence** — Link the API contract, migrations and database integration results in the PR.
 
 ## 3. G3 · Reservations, payments and pickup
 
@@ -58,13 +66,16 @@ Follow the [delivery workflow](../../../docs/engineering/git-and-releases.md). U
   - Test a mixed same-branch, same-window order, all-or-nothing failure, different branches or windows, request retry and competing attempts for the last unit. On cancellation or hold expiry, require staff to recheck stock before resale.
   - Test verified, failed, pending, mismatched, duplicate and late payment. Distinguish a repeated callback from a second charge. Assert the resulting order, payment and refund records.
   - Check QR creation before payment and reuse after preparation. Reject unpaid, unready, wrong-branch, wrong-date, early, end-time and repeated scans. Include an eligible start-time scan and concurrent attempts on two staff devices or equivalent concurrent clients.
-  - **Evidence** — Link each tested scenario in offer-inventory, reservations, online-payments and pickup to a test and its observed result. Record any remaining integration or device coverage.
+  - Verify that customer A cannot read, obtain the QR for, or cancel customer B's reservation. Exercise eligible cancellation, replay, a cutoff passed during confirmation, and refund status under a test policy.
+  - **Evidence** — Link each relevant scenario in offer-inventory, reservations, online-payments, pickup and pilot-operations to a test and its observed result. Record any remaining integration or device coverage.
 
 - [ ] 3.2 [#7](https://github.com/sisharpchi/Nasiba/issues/7) — Implement reservation through staff handover.
   - **Owner** — Backend / mobile.
-  - **Prerequisites** — #6. Founder and branch resolve D08 timing and cancellation settings. Founder and partner resolve applicable D10 provider and refund rules. Confirm the applicable D09 channel before delivering notifications.
+  - **Prerequisites** — #6 and #23. Founder and branch resolve D08 timing and cancellation settings. Founder and partner resolve applicable D10 provider and refund rules. Confirm the applicable D09 channel before delivering notifications.
   - Hold stock and price atomically and create the in-app QR at reservation. Accept verified payment of the held amount during the hold before allowing preparation. Show the original pickup window and issue the ready notification.
   - Handle failed attempts, expiry and payment retries. Reconcile mismatched amounts. Track refunds separately for late or distinct duplicate charges and branch-cancelled paid orders.
+  - Enforce customer ownership for reservation details, QR and cancellation. Evaluate D08 and D10 at cancellation confirmation and persist the outcome and any refund once.
+  - Verify reservation, payment, refund and handover durability and replay behavior across API restarts using the database introduced in #23.
   - Authorize the assigned staff member, scan the same QR, check goods and recheck eligibility at handover within the dated window, including the start and excluding the end. Record collection once. Exercise reconciliation after a valid handover loses connectivity.
   - Suspend an unsafe offer, cancel the whole affected active reservation, notify the customer and handle the paid refund. Distinguish a ready no-show from branch failure to prepare.
   - **Evidence** — Record backend and provider integration results for #6 scenarios, refund outcomes and denied scans. Use approved settings for the live integration and synthetic data in the PR.
@@ -73,7 +84,7 @@ Follow the [delivery workflow](../../../docs/engineering/git-and-releases.md). U
 
 - [ ] 4.1 [#8](https://github.com/sisharpchi/Nasiba/issues/8) — Test nearby discovery and offer details.
   - **Owner** — Flutter/Dart.
-  - **Prerequisites** — #4 supplies branch data. Confirm the D09 map choice and the Flutter SDK for the runnable project. Confirm D12 before the first UI mockups.
+  - **Prerequisites** — #4 supplies branch fixtures. Validate live discovery against the shared API from #23. Confirm the D09 map choice and the Flutter SDK for the runnable project. Confirm D12 before the first UI mockups.
   - Show both offer types and their quantities for one branch in the list and on the map. Check area selection and type and category filters. With location denied, selecting the area manually still finds its offers.
   - For a packaged item show size, price, expiry and units. For a bag show category, count, variable contents and available allergen information. Both show the address, directions and exact pickup date and interval.
   - Exercise loading, empty results, offline and changed availability. Verify that the list and address remain usable when the map is unavailable.
@@ -84,6 +95,7 @@ Follow the [delivery workflow](../../../docs/engineering/git-and-releases.md). U
   - **Prerequisites** — #7 and #8. Confirm applicable D09 sign-in, directions and notifications plus D12 for the UI.
   - On a customer device, find and reserve each offer type. Exercise a mixed order at one branch and window. Check quantities, total, address and original dated window before pickup.
   - Show the same QR at creation, after payment and when ready. Show distinct next actions for awaiting payment, payment pending or failed, paid and ready. Exercise reopening after connection loss.
+  - On the customer device, verify denial of access to another customer's reservation and QR. For the owner's reservation, show cancellation eligibility and payment impact before confirming, then display the outcome and applicable refund status. Expose the agreed data request route in the app.
   - Scan from a second staff device. Reject unpaid, unready, wrong-branch, out-of-window and already collected orders. Complete a paid, ready handover once.
   - **Evidence** — Attach Flutter test results and redacted two-device evidence with build, device details and observed outcomes for both offer types.
 
@@ -112,6 +124,7 @@ Follow the [delivery workflow](../../../docs/engineering/git-and-releases.md). U
   - **Prerequisites** — No prior issue. The founder, operator and participating branch confirm D05, D07, D08 and D10 before sales.
   - Record participating branches, responsible shift roles, opening hours, dated windows, product categories, safe storage, allergen procedures and the complaint route.
   - Agree on the payment provider, hold and preparation deadlines, cancellations and missed pickups, refund operations, fiscal receipts, commercial terms and settlement.
+  - Confirm the D09 pilot platform and distribution route, and record the approved build, access instructions, deletion request route, identity verification, retention exceptions and responsible role before sales.
   - Record the dated outcome in the pilot plan, partner terms and decision log. Keep personal data, credentials and private agreements out of public evidence.
   - **Evidence** — Link the confirmed operating procedure and a redacted record of partner and founder agreement. Identify each outstanding item and its owner.
 
@@ -120,6 +133,7 @@ Follow the [delivery workflow](../../../docs/engineering/git-and-releases.md). U
   - **Prerequisites** — #5, #7, #9 and #12. The operator needs a participating branch, staff and a real scheduled shift.
   - During the shift, publish both offer types, reserve, pay, prepare and hand over against a customer-device QR scanned by assigned staff in the confirmed window.
   - Exercise missed pickup, rehearse an unsafe-offer suspension, check wrong-branch denial and record incident handling. Verify payment, refund handling and stock recheck using safe rehearsal cases.
+  - Record installation of the approved build on customer and staff devices, verify their roles and link the synthetic account deletion rehearsal and communicated outcome before closed pilot sales.
   - Record anonymized counts for each offer type, shift workload, expected and observed outcomes, unresolved incidents and their owners.
   - **Evidence** — Attach a dated, redacted shift report and recorded outcomes. Automated tests support the rehearsal. Closure requires observations from a real branch shift.
 

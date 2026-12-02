@@ -37,3 +37,16 @@ The system SHALL display the exact pickup window and reservation status, allow p
 #### Scenario: Inventory after cancellation
 - **WHEN** the customer cancels within the agreed window
 - **THEN** the system closes the reservation and units become reservable again once branch staff recheck and confirm them
+
+### Requirement: Let a customer cancel an eligible reservation
+
+The app SHALL show the cancellation eligibility and the payment outcome under the configured D08 and D10 rules before the owner confirms. The backend SHALL recheck eligibility at confirmation and record cancellation and any applicable refund once. The app SHALL show the resulting reservation state and any refund status.
+
+#### Scenario: Cancel an eligible paid reservation
+- **WHEN** the owner confirms an eligible cancellation under a policy that refunds the paid amount
+- **THEN** the app shows the cancellation and refund status
+- **AND** repeating the request creates one cancellation and one refund in total
+
+#### Scenario: Cancellation passes the cutoff before confirmation
+- **WHEN** the owner opens the cancellation action before the configured cutoff and confirms after it
+- **THEN** the app shows that ordinary cancellation is unavailable while the reservation and payment remain as recorded

@@ -34,3 +34,9 @@
 ## Readiness
 
 Test customer and staff workflows for both offer types on a device, including online payment and a two-device QR scan during the published window. Each task records its specification coverage and evidence in [tasks.md](tasks.md). Sales begin once the [pilot readiness criteria](../../../docs/PILOT.md) are met.
+
+## Shared service and customer cancellation
+
+The installed apps use the shared HTTP service for offer availability and state changes. The database coordinates competing allocation requests and preserves payment and handover outcomes across restarts. Integration tests use separate API instances against the same database. [Backend service requirements](specs/backend-service/spec.md)
+
+Customers open cancellation from their own reservation and see the payment outcome before confirming. The service checks the signed-in customer and current eligibility at submission. The app then shows cancellation or the current reservation status and any applicable refund. [Reservation requirements](specs/reservations/spec.md) · [Pilot proposals](../../../docs/DECISIONS.md#pilot-proposals-for-d08d10)

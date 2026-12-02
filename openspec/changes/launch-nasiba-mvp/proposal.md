@@ -8,7 +8,7 @@ Customers who find a discounted offer nearby need to know the availability and p
 
 - Pilot Individual Items and Surprise Bag offers in one area.
 - Provide a customer list and map, reservations, online payment, status, and in-app pickup QR codes in Flutter/Dart.
-- Enforce branch, offer, allocation, reservation, payment, and handover rules through .NET 10.
+- Enforce branch, offer, allocation, reservation, payment and handover rules through a shared .NET 10 API and transactional storage.
 - Let branch staff publish exact daily pickup windows and manage offers and paid reservations.
 - Provide a public React landing page and a partner contact channel.
 
@@ -24,6 +24,7 @@ Customers who find a discounted offer nearby need to know the availability and p
 - `pickup` — branch-defined daily windows, staff scanning of customer pickup QR codes, and one-time paid handovers.
 - `pilot-operations` — permissions, quality incidents, records, and metrics.
 - `public-landing` — project introduction, both offer types, coverage, available links, and partner call to action.
+- `backend-service` — shared API contracts, versioned migrations and durable state across clients and restarts.
 
 ### Modified Capabilities
 
