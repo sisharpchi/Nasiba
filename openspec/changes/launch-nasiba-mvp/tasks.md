@@ -22,7 +22,7 @@ Follow the [delivery workflow](../../../docs/engineering/git-and-releases.md). U
   - Restore .NET 10, verify formatting, build Release and run the available unit and integration tests as they land.
   - For Flutter/Dart, use locked dependencies, formatting, generated-output checks where applicable, analysis, coverage tests and an Android debug build.
   - For React, use a frozen install, lint, applicable formatting and type checks, tests, a production build and a browser smoke test. Record each exact job name and a passing PR run.
-  - **Evidence** — [OpenSpec run](https://github.com/sisharpchi/Nasiba/actions/runs/46503088832) and [.NET 10 job](https://github.com/sisharpchi/Nasiba/actions/runs/46616679642/job/142535486170) passed. Flutter/Dart and React still require their projects and green PR runs.
+  - **Evidence** — [OpenSpec run](https://github.com/sisharpchi/Nasiba/actions/runs/46503088832) and [.NET 10 job](https://github.com/sisharpchi/Nasiba/actions/runs/46616679642/job/142535486170) passed. The first passing [Flutter/Dart job](https://github.com/sisharpchi/Nasiba/actions/runs/46836254018/job/143307950290) ran on [PR #27](https://github.com/sisharpchi/Nasiba/pull/27), including locked dependencies, localization generation, formatting, analysis, coverage against the shared API, and the Android debug build. React remains pending.
 
 ## 2. G2 · Branches, offers and inventory
 
