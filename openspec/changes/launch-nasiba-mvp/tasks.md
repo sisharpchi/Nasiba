@@ -15,14 +15,14 @@ Follow the [delivery workflow](../../../docs/engineering/git-and-releases.md). U
   - Document reproducible local formatting, analysis, build and test commands for each stack.
   - **Evidence** — [Toolchain record](https://github.com/sisharpchi/Nasiba/blob/main/docs/engineering/tooling.md#development-toolchain) and [PR #18](https://github.com/sisharpchi/Nasiba/pull/18).
 
-- [ ] 1.2 [#2](https://github.com/sisharpchi/Nasiba/issues/2) — Verify all four CI jobs.
+- [x] 1.2 [#2](https://github.com/sisharpchi/Nasiba/issues/2) — Verify all four CI jobs.
   - **Owner** — Technical owner / Codex.
   - **Prerequisites** — #1 for application toolchains. Add each application job with its first runnable project. A scaffold PR can reference this issue while the other scaffold is pending.
   - Run pinned OpenSpec 2.2.0 strict validation on PRs and pushes to main.
   - Restore .NET 10, verify formatting, build Release and run the available unit and integration tests as they land.
   - For Flutter/Dart, use locked dependencies, formatting, generated-output checks where applicable, analysis, coverage tests and an Android debug build.
   - For React, use a frozen install, lint, applicable formatting and type checks, tests, a production build and a browser smoke test. Record each exact job name and a passing PR run.
-  - **Evidence** — [OpenSpec run](https://github.com/sisharpchi/Nasiba/actions/runs/46503088832) and [.NET 10 job](https://github.com/sisharpchi/Nasiba/actions/runs/46616679642/job/142535486170) passed. The first passing [Flutter/Dart job](https://github.com/sisharpchi/Nasiba/actions/runs/46836254018/job/143307950290) ran on [PR #27](https://github.com/sisharpchi/Nasiba/pull/27), including locked dependencies, localization generation, formatting, analysis, coverage against the shared API, and the Android debug build. React remains pending.
+  - **Evidence** — [OpenSpec run](https://github.com/sisharpchi/Nasiba/actions/runs/46503088832) and [.NET 10 job](https://github.com/sisharpchi/Nasiba/actions/runs/46616679642/job/142535486170) passed. The first passing [Flutter/Dart job](https://github.com/sisharpchi/Nasiba/actions/runs/46836254018/job/143307950290) ran on [PR #27](https://github.com/sisharpchi/Nasiba/pull/27), including locked dependencies, localization generation, formatting, analysis, coverage against the shared API, and the Android debug build. The first passing [React job](https://github.com/sisharpchi/Nasiba/actions/runs/46887890428/job/143483767885) ran on [PR #36](https://github.com/sisharpchi/Nasiba/pull/36), including a frozen install, lint, formatting, type checks, component tests, production build, and Chromium smoke checks at 390 px and 1440 px.
 
 ## 2. G2 · Branches, offers and inventory
 
