@@ -19,6 +19,8 @@
 | D15 | Agreed | Creating a reservation generates a pickup QR code in the customer app. At pickup, the customer opens the reservation and branch staff scan the QR code to verify the order before handover. | Founder |
 | D16 | Agreed | Each task uses a separate `<type>/<task-name>` branch, pushed to `origin` with a descriptive PR to `main`. GitHub deletes the PR head branch after merge. | Founder |
 
+On December 2, 2026, the founder approved building the backend workflows for #7 alongside the acceptance tests for #6. Test settings use a 10-minute hold, cancellation before the recorded pickup start, and a full refund intent for eligible paid cancellation. This approval covers synthetic verification. Live D08, D09, and D10 settings remain open.
+
 OpenSpec scenarios may use example values for proposed or open settings. Record the relevant decision and supporting evidence here before applying those settings to real sales.
 
 ## Pilot proposals for D08–D10

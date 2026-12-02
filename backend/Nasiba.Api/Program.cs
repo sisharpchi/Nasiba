@@ -47,6 +47,7 @@ app.UseStatusCodePages();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapInventory();
+app.MapReservations();
 
 await app.Services.GetRequiredService<InventoryDatabase>().Migrate(app.Lifetime.ApplicationStopping);
 await app.RunAsync();
