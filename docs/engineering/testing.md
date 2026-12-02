@@ -14,7 +14,7 @@ Record the commands, results, and limitations in the PR. Run concurrent reservat
 
 ## Branch Inventory Tests
 
-Run `dotnet test` from `backend/` with the SDK in `global.json`. [BranchInventoryTests](../../backend/Nasiba.Inventory.Tests/BranchInventoryTests.cs) exercise the same branch inventory instance for competing operations.
+Run `dotnet test Nasiba.Inventory.Tests` from `backend/` with the SDK in `global.json`. [BranchInventoryTests](../../backend/Nasiba.Inventory.Tests/BranchInventoryTests.cs) exercise the same branch inventory instance for competing operations.
 
 | OpenSpec capability | Covered behavior |
 | --- | --- |
@@ -29,3 +29,26 @@ The inventory tests cover in-process operations. Reservation queue and handover 
 [BranchPublicationTests](../../backend/Nasiba.Inventory.Tests/BranchPublicationTests.cs) run against a branch using a controlled clock. The fixture publishes December 2, 18:00–20:00 in Asia/Tashkent, lists 3 allocated units out of 20 and 4 prepared bags, then transfers one unit to a bag. The individual listing drops to 2, the prepared bag count stays at 4, and the bag reflects the ingredient cutoff and known allergens.
 
 The tests also cover staff assignments, audited price and quantity edits, pausing both offer types, invalid hours, expiry and ingredient cutoffs, and the exact window end. Changing a branch window updates current eligible listings and preserves previously returned window snapshots. A paid reservation retaining its window still needs verification in the reservation workflow.
+
+## Durable Inventory API Tests
+
+Run the full backend suite from `backend/` with the SDK in `global.json`. Set `NASIBA_TEST_POSTGRES` to a disposable PostgreSQL server connection for a role with permission to create databases. CI uses a PostgreSQL 18 service. Each test creates a fresh database and deletes it after stopping its API hosts.
+
+```powershell
+docker run --rm -d --name nasiba-test-postgres -e POSTGRES_PASSWORD=nasiba_test_only -p 127.0.0.1:5432:5432 postgres:18
+docker exec nasiba-test-postgres pg_isready
+$env:NASIBA_TEST_POSTGRES = 'Host=127.0.0.1;Port=5432;Database=postgres;Username=postgres;Password=nasiba_test_only'
+dotnet test --configuration Release
+docker stop nasiba-test-postgres
+```
+
+Wait for PostgreSQL readiness before running the suite. [DurableInventoryTests](../../backend/Nasiba.Api.Tests/DurableInventoryTests.cs) use listening Kestrel hosts, a fixed branch clock, and signed synthetic tokens.
+
+| Test | Observed behavior |
+| --- | --- |
+| `FreshMigrationAndApiRestartPreservePublishedOffers` | Migrates a fresh database, rejects invalid windows and unsafe publication, and verifies that branch hours, the dated window, two expiry batches, bag contents, allocation, and audit records survive replacing the API host. |
+| `OnlyAssignedStaffCanReadOrChangeBranchInventory` | Checks unauthenticated, invalid-token, customer, unassigned staff, and operator access to staff routes. Verifies that changing a stored assignment takes effect and public offers remain accessible. |
+| `StaffCanEditAndPauseBothOfferTypesWithAnAuditTrail` | Edits quantities and prices, pauses both offer types, and checks the staff audit and public listing. |
+| `TwoApiInstancesRecordExactlyOneTransferOfTheLastUnit` | Waits for both API instances to reach the same database lock, then verifies one successful transfer, one conflict, zero remaining units, and one persisted allocation transfer. |
+
+Issue #7 covers persisted reservation replay, payment and refund handling, and single handover. Pilot device evidence is tracked separately in the MVP tasks. [Inventory API contract](inventory-api.md)
