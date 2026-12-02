@@ -58,4 +58,3 @@ The founder approved Click and the order rules in D08–D10. Synthetic API and F
 ### Sign-off record
 
 Record the actual review date, branch alias, approving roles, outstanding gate and owner, redacted evidence link, and the founder’s decision. Branch and partner confirmation, approved test merchant evidence, distribution, and the deletion rehearsal are pending.
-
