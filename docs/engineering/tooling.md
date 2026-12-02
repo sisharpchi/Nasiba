@@ -20,7 +20,7 @@ The agreed application stack is recorded in [D02 and D09](../DECISIONS.md). The 
 
 | Area | Baseline | Record when the scaffold lands |
 | --- | --- | --- |
-| Mobile | Flutter 3.50.1 with Dart 3.14.0, confirmed in D09 and pinned in [mobile/pubspec.yaml](../../mobile/pubspec.yaml) and CI. Android uses AGP 9.3.1, Gradle 9.5.0, and the SDK versions selected by the pinned Flutter toolchain. | Record distribution settings when they are agreed. |
+| Mobile | Flutter 3.50.1 with Dart 3.14.0, confirmed in D09 and pinned in [mobile/pubspec.yaml](../../mobile/pubspec.yaml) and CI. Android uses AGP 9.3.1, Gradle 9.5.0, compile SDK 36, and NDK 28.2.13676358. | Record distribution settings when they are agreed. |
 | Backend | .NET SDK 10.0.404 in [`backend/global.json`](../../backend/global.json), `net10.0`, and xUnit via VSTest. The `.NET 10` job installs the same SDK. | Record integration test services when tests begin to use them. |
 | Landing page | React. | Resolve the React version in D09. Record the React and Node.js versions, package manager and version, build and test tools, and the committed lockfile. |
 | OpenSpec CI | GitHub Actions `ubuntu-latest`, Node.js 24, OpenSpec CLI 2.2.0. The workflow pins `actions/checkout` and `actions/setup-node` to v7 commit SHAs. | Record the exact application check names and first passing PR runs in [issue #2](https://github.com/sisharpchi/Nasiba/issues/2). The workflow is the source for CI runner, action, and tool versions. |

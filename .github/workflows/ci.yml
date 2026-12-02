@@ -122,5 +122,7 @@ jobs:
       - name: Build Android debug APK
         working-directory: mobile
         run: |
-          yes | sdkmanager --licenses > /dev/null
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses > /dev/null
+          "$sdkmanager" 'ndk;28.2.13676358'
           flutter build apk --debug --no-pub
