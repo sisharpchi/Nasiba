@@ -6,6 +6,7 @@ namespace Nasiba.Api;
 internal sealed record CreateBranchRequest(string Name, string Address, string TimeZoneId, Guid[] Staff,
     decimal? Latitude = null, decimal? Longitude = null);
 internal sealed record AssignStaffRequest(Guid[] Staff);
+internal sealed record RegisterProductRequest(string Name, string Category, string Size, string? AllergenInformation);
 internal sealed record SetHoursRequest(DateOnly Date, [property: JsonRequired] TimeOnly Opens, [property: JsonRequired] TimeOnly Closes);
 internal sealed record SetPickupWindowRequest(DateOnly Date, [property: JsonRequired] TimeOnly Start, [property: JsonRequired] TimeOnly End);
 internal sealed record PublishBatchRequest(BatchKey Batch, OfferDetails Details,

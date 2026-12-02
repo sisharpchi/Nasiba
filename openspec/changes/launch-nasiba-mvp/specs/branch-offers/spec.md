@@ -3,6 +3,11 @@
 ### Requirement: Manage batches by branch
 The system SHALL manage the same product with different expiry dates as separate branch offers.
 
+#### Scenario: Register an unrecognized barcode
+- **WHEN** assigned staff enter an unknown product barcode in their branch's staff area
+- **THEN** staff can register its product information in the branch catalog
+- **AND** staff verify the expiry date printed on the package before publishing its batch
+
 #### Scenario: Same barcode with two expiry dates
 - **WHEN** a branch allocates kefir with the same EAN and expiry dates of December 2 and December 5
 - **THEN** each offer has its own expiry date, price, and allocated quantity

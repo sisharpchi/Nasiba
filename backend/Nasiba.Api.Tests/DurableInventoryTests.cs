@@ -1,6 +1,8 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json.Nodes;
 using Nasiba.Inventory;
 using Npgsql;
@@ -52,6 +54,103 @@ public sealed class DurableInventoryTests : IAsyncLifetime
         await using var admin = await Open(serverConnection);
         await using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS {databaseName}", admin);
         await drop.ExecuteNonQueryAsync();
+    }
+
+    [Fact]
+    public async Task CatalogRegistrationIsBranchScopedAndSurvivesRestart()
+    {
+        const string path = "/catalog/0123456789012";
+        var product = new { name = "Kefir", category = "Dairy", size = "500 ml", allergenInformation = "Milk" };
+        await using (var api = new ApiFactory(databaseConnection))
+        {
+            using var staff = api.SignedClient(AssignedStaff, "staff");
+            await PublishSchedule(api, staff);
+            using var other = api.SignedClient(OtherStaff, "staff");
+            using var deniedRead = await other.GetAsync(StaffRoute + path);
+            Assert.Equal(HttpStatusCode.Forbidden, deniedRead.StatusCode);
+            using var deniedWrite = await other.PutAsJsonAsync(StaffRoute + path, product);
+            Assert.Equal(HttpStatusCode.Forbidden, deniedWrite.StatusCode);
+            using var missing = await staff.GetAsync(StaffRoute + path);
+            Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+            using var created = await staff.PutAsJsonAsync(StaffRoute + path, product);
+            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+            using var retry = await staff.PutAsJsonAsync(StaffRoute + path, product);
+            Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
+            using var conflict = await staff.PutAsJsonAsync(StaffRoute + path, product with { name = "Another product" });
+            Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
+        }
+
+        await using var restarted = new ApiFactory(databaseConnection);
+        using var assigned = restarted.SignedClient(AssignedStaff, "staff");
+        var saved = await assigned.GetFromJsonAsync<JsonObject>(StaffRoute + path);
+        Assert.Equal("0123456789012", saved!["barcode"]!.GetValue<string>());
+        Assert.Equal("Kefir", saved["name"]!.GetValue<string>());
+    }
+
+    [StaffWorkflowFact]
+    public async Task FlutterStaffWorkflowUsesTheSharedInventoryApi()
+    {
+        await using var api = new ApiFactory(databaseConnection);
+        using var pilot = api.SignedClient(Operator, "operator");
+        using var staff = api.SignedClient(AssignedStaff, "staff");
+        await CreateWorkflowBranch(pilot, Branch, "Synthetic Branch", AssignedStaff);
+        var otherBranch = Guid.NewGuid();
+        await CreateWorkflowBranch(pilot, otherBranch, "Other Synthetic Branch", OtherStaff);
+
+        var flutter = new ProcessStartInfo
+        {
+            FileName = OperatingSystem.IsWindows() ? "cmd.exe" : "flutter",
+            WorkingDirectory = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../mobile")),
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8
+        };
+        if (OperatingSystem.IsWindows())
+        {
+            flutter.ArgumentList.Add("/d");
+            flutter.ArgumentList.Add("/c");
+            flutter.ArgumentList.Add("flutter.bat");
+        }
+
+        foreach (var argument in new[] { "test", "--no-pub", "--coverage", "--reporter", "expanded", "test/staff_workflow_test.dart" })
+        {
+            flutter.ArgumentList.Add(argument);
+        }
+
+        var token = staff.DefaultRequestHeaders.Authorization!.Parameter!;
+        flutter.Environment["NASIBA_WORKFLOW_API"] = staff.BaseAddress!.ToString();
+        flutter.Environment["NASIBA_WORKFLOW_TOKEN"] = token;
+        flutter.Environment["NASIBA_WORKFLOW_BRANCH"] = Branch.ToString();
+        flutter.Environment["NASIBA_WORKFLOW_OTHER_BRANCH"] = otherBranch.ToString();
+        using var process = Process.Start(flutter) ?? throw new InvalidOperationException("Could not start Flutter.");
+        var output = process.StandardOutput.ReadToEndAsync();
+        var errors = process.StandardError.ReadToEndAsync();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        try
+        {
+            await process.WaitForExitAsync(timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            process.Kill(entireProcessTree: true);
+            throw;
+        }
+
+        var result = $"{await output}\n{await errors}".Replace(token, "[fixture token]", StringComparison.Ordinal);
+        Assert.True(process.ExitCode == 0, result);
+        Assert.Contains("Staff verifies expiry, publishes offers and transfers stock", result);
+        Assert.Contains("+2: All tests passed!", result);
+
+        var inventory = await GetInventory(staff);
+        Assert.Single(inventory["transfers"]!.AsArray());
+    }
+
+    private static async Task CreateWorkflowBranch(HttpClient pilot, Guid id, string name, Guid staff)
+    {
+        using var response = await pilot.PutAsJsonAsync($"/api/v1/operations/branches/{id}",
+            new { name, address = "10 Example Street", timeZoneId = "Asia/Tashkent", staff = new[] { staff } });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
     [Fact]
@@ -287,5 +386,17 @@ public sealed class DurableInventoryTests : IAsyncLifetime
         var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync();
         return connection;
+    }
+}
+
+[AttributeUsage(AttributeTargets.Method)]
+internal sealed class StaffWorkflowFactAttribute : FactAttribute
+{
+    public StaffWorkflowFactAttribute()
+    {
+        if (Environment.GetEnvironmentVariable("NASIBA_VERIFY_FLUTTER") != "1")
+        {
+            Skip = "Set NASIBA_VERIFY_FLUTTER=1 to run the Flutter workflow against the test API.";
+        }
     }
 }

@@ -71,3 +71,58 @@ jobs:
         run: dotnet test --configuration Release --no-build
         env:
           NASIBA_TEST_POSTGRES: Host=127.0.0.1;Port=${{ job.services.postgres.ports['5432'] }};Database=postgres;Username=postgres;Password=nasiba_test_only
+
+  flutter:
+    name: Flutter/Dart
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: nasiba_test_only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Set up Flutter 3.50.1
+        run: |
+          git clone --depth=1 --branch 3.50.1 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = ae9b586f34a8443573f82ef57c3bf914a908cbf7
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Set up .NET SDK for the workflow fixture
+        uses: actions/setup-dotnet@baa11fbfe1d6520db94683bd5c7a3818018e4309 # v5.1.0
+        with:
+          global-json-file: backend/global.json
+      - name: Restore locked dependencies and generate localization
+        working-directory: mobile
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter gen-l10n
+          git diff --exit-code -- pubspec.lock
+      - name: Verify formatting and analyze
+        working-directory: mobile
+        run: |
+          dart format --output=none --set-exit-if-changed lib test
+          flutter analyze --no-pub
+      - name: Test Flutter staff workflow with coverage against the shared API
+        working-directory: backend
+        run: dotnet test Nasiba.Api.Tests --configuration Release --filter FullyQualifiedName~FlutterStaffWorkflowUsesTheSharedInventoryApi
+        env:
+          NASIBA_VERIFY_FLUTTER: '1'
+          NASIBA_TEST_POSTGRES: Host=127.0.0.1;Port=${{ job.services.postgres.ports['5432'] }};Database=postgres;Username=postgres;Password=nasiba_test_only
+      - name: Build Android debug APK
+        working-directory: mobile
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses > /dev/null
+          "$sdkmanager" 'ndk;28.2.13676358'
+          flutter build apk --debug --no-pub
