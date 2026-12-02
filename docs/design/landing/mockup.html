@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nasiba · Sahifa maketi</title>
+<style>
+* { box-sizing: border-box; }
+:root { color-scheme: light; font-family: system-ui, sans-serif; color: #193c31; background: #faf6ed; }
+body { margin: 0; }
+header, main, footer { width: min(1104px, calc(100% - 40px)); margin-inline: auto; }
+header { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.wordmark { font: bold 34px Georgia, serif; letter-spacing: -.07em; }
+a { color: inherit; text-underline-offset: .22em; }
+a:focus-visible { outline: 3px solid #183c31; outline-offset: 5px; }
+.hero { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 52px; padding: 52px 0 70px; }
+h1, h2 { font-family: Georgia, serif; line-height: 1.07; margin: 0; letter-spacing: -.035em; }
+h1 { font-size: clamp(2.7rem, 5.25vw, 5.1rem); }
+h2 { font-size: clamp(2rem, 3.2vw, 3.2rem); }
+p { margin: 0; line-height: 1.55; }
+.hero p { margin-top: 20px; max-width: 35ch; font-size: 1.12rem; }
+.launch { display: inline-block; padding: 9px 15px; border: 1px solid #43785a; border-radius: 100px; margin-bottom: 20px; font-size: .93rem; }
+.offers { display: grid; gap: 12px; }
+.offer { padding: 23px; border-radius: 22px; background: #e2ebd6; display: grid; gap: 8px; }
+.offer + .offer { background: #f2dfbf; }
+.offer h3 { margin: 0; font-size: 1.35rem; }
+.offer p { margin: 0; font-size: .95rem; }
+.note { font-size: .9rem; color: #42574e; }
+.steps { border-block: 1px solid #a7b6a6; padding: 42px 0; }
+ol { margin: 22px 0 0; padding-inline-start: 23px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 35px; }
+li { padding-inline-start: 4px; }
+li strong { display: block; margin-bottom: 6px; }
+.partner { padding: 45px 0 36px; display: grid; grid-template-columns: 1fr 1fr; gap: 35px; }
+.partner h2 { margin-top: 5px; }
+footer { padding: 8px 0 32px; }
+@media (max-width: 690px) {
+  header { min-height: 68px; }
+  .wordmark { font-size: 30px; }
+  .hero { grid-template-columns: 1fr; gap: 26px; padding: 27px 0 38px; }
+  .offer { padding: 17px; }
+  ol, .partner { grid-template-columns: 1fr; gap: 17px; }
+  .steps, .partner { padding-block: 29px; }
+}
+</style>
+</head>
+<body>
+<header><span class="wordmark">Nasiba</span><a href="#hamkor">Hamkor bo‘lish</a></header>
+<main>
+<section class="hero" aria-labelledby="hero">
+  <div>
+    <span class="launch">Sinov savdosi tayyorlanmoqda</span>
+    <h1 id="hero">Yaqin do‘kondan chegirmali oziq-ovqatni band qiling</h1>
+    <p>Mahsulot yoki to‘plamni tanlang. Nasiba orqali band qiling va belgilangan vaqtda filialdan olib keting.</p>
+  </div>
+  <div class="offers" aria-label="Taklif namunalari">
+    <article class="offer"><p>Alohida mahsulot</p><h3>Kefir · 500 ml</h3><strong>8 000 so‘m</strong><p>Yaroqlilik sanasi 15-dekabr<br>Olib ketish 14-dekabr, 18:00–20:00</p></article>
+    <article class="offer"><p>Tarkibi o‘zgaruvchan to‘plam</p><h3>Nonvoyxona to‘plami</h3><strong>15 000 so‘m</strong><p>Tarkib kunlik mahsulotlarga bog‘liq. Bug‘doy va sut bo‘lishi mumkin.<br>Olib ketish 14-dekabr, 18:00–20:00</p></article>
+    <span class="note">Narxlar va sanalar misol uchun berilgan.</span>
+  </div>
+</section>
+<section class="steps" aria-labelledby="steps">
+  <h2 id="steps">Buyurtma qanday olinadi?</h2>
+  <ol>
+    <li><strong>Taklifni toping</strong><p>Ilovada hududni tanlang. Narx va olib ketish vaqtini ko‘ring.</p></li>
+    <li><strong>Band qiling va to‘lang</strong><p>Buyurtmani tasdiqlang va ajratilgan vaqt ichida Click orqali to‘lang.</p></li>
+    <li><strong>Tayyor buyurtmani oling</strong><p>Belgilangan vaqtda filialga boring. Xodimga ilovadagi QR kodni ko‘rsating.</p></li>
+  </ol>
+</section>
+<section class="partner" id="hamkor" aria-labelledby="partner">
+  <div><h2 id="partner">Nasiba bilan hamkor bo‘ling</h2></div>
+  <div><p>Do‘kon yoki nonvoyxonangizda sotuvga yaroqli mahsulotlarni taklif sifatida joylang.</p><p class="note">Hamkorlik uchun aloqa kanali va sinov savdosi hududi tasdiqlangach shu yerda e’lon qilinadi.</p></div>
+</section>
+</main>
+<footer class="note">Nasiba · Ko‘rib chiqish uchun sahifa maketi</footer>
+</body>
+</html>
