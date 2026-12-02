@@ -107,7 +107,7 @@ Follow the [delivery workflow](../../../docs/engineering/git-and-releases.md). U
   - Review phone and desktop layouts with two labeled examples. Show package size and expiry for an Individual Item and variable contents for a Surprise Bag.
   - Show how to find food, reserve, pay online and collect after readiness in the published window using the in-app QR. Review the pilot status, coverage and partner action.
   - Record the approved copy and mockup links against public-landing. Show pilot status when a verified app download destination is unavailable.
-  - **Evidence** — Attach both mockups and the dated review outcome. The marketplace reference supplies design input. Founder review and confirmed public details are still required.
+  - **Evidence** — [Mobile and desktop mockups with proposed copy](../../../docs/design/landing/README.md) are ready for review. Founder approval, confirmed pilot coverage, and a Nasiba-owned partner contact remain open.
 
 - [ ] 5.2 [#11](https://github.com/sisharpchi/Nasiba/issues/11) — Build and verify the public React page.
   - **Owner** — React / copy.
