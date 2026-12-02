@@ -79,6 +79,22 @@ internal sealed class ReservationStore(NpgsqlConnection connection, NpgsqlTransa
         await RecordNotificationIntent(reservation);
     }
 
+    public async Task<IReadOnlyList<string>> ReadNotificationKinds(Guid reservationId)
+    {
+        await using var command = new NpgsqlCommand("""
+            SELECT kind FROM reservation_notification_intents WHERE reservation_id = @id ORDER BY kind
+            """, connection, transaction);
+        command.Parameters.AddWithValue("id", reservationId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        var kinds = new List<string>();
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            kinds.Add(reader.GetString(0));
+        }
+
+        return kinds;
+    }
+
     private async Task RecordNotificationIntent(Reservation reservation)
     {
         var kind = reservation.Status == ReservationStatus.Ready ? "Ready" :
@@ -118,6 +134,47 @@ internal sealed class ReservationStore(NpgsqlConnection connection, NpgsqlTransa
             WHERE provider = @provider AND kind = @kind AND provider_key = @key
             """;
         return ((Guid)(await command.ExecuteScalarAsync(cancellationToken))!, false);
+    }
+
+    public async Task<ClickPreparation?> FindClickPreparation(long serviceId, long transactionId)
+    {
+        await using var command = new NpgsqlCommand("""
+            SELECT prepare_id, reservation_id, amount, completion_error FROM click_shop_preparations
+            WHERE service_id = @service AND click_transaction_id = @click
+            """, connection, transaction);
+        command.Parameters.AddWithValue("service", serviceId);
+        command.Parameters.AddWithValue("click", transactionId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        return await reader.ReadAsync(cancellationToken)
+            ? new(reader.GetInt64(0), reader.GetGuid(1), reader.GetDecimal(2), reader.IsDBNull(3) ? null : reader.GetInt32(3))
+            : null;
+    }
+
+    public async Task<ClickPreparation> CreateClickPreparation(long serviceId, long transactionId, Guid reservationId, decimal amount)
+    {
+        await using var command = new NpgsqlCommand("""
+            INSERT INTO click_shop_preparations (service_id, click_transaction_id, reservation_id, amount)
+            VALUES (@service, @click, @reservation, @amount)
+            ON CONFLICT (service_id, click_transaction_id) DO NOTHING
+            RETURNING prepare_id
+            """, connection, transaction);
+        command.Parameters.AddWithValue("service", serviceId);
+        command.Parameters.AddWithValue("click", transactionId);
+        command.Parameters.AddWithValue("reservation", reservationId);
+        command.Parameters.AddWithValue("amount", amount);
+        return await command.ExecuteScalarAsync(cancellationToken) is long id
+            ? new(id, reservationId, amount, null)
+            : (await FindClickPreparation(serviceId, transactionId))!;
+    }
+
+    public async Task CompleteClickPreparation(long prepareId, int error)
+    {
+        await using var command = new NpgsqlCommand("""
+            UPDATE click_shop_preparations SET completion_error = @error WHERE prepare_id = @prepare
+            """, connection, transaction);
+        command.Parameters.AddWithValue("prepare", prepareId);
+        command.Parameters.AddWithValue("error", error);
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private async Task<Reservation?> Read(string predicate, Guid scope, object key)

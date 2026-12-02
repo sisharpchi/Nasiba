@@ -1,4 +1,8 @@
 using System.Net;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.AspNetCore.WebUtilities;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Npgsql;
@@ -215,6 +219,8 @@ public sealed class ReservationWorkflowTests : IAsyncLifetime
         Assert.Equal("AwaitingPayment", Value(await Get(customer, path), "status"));
         await Payment(provider, id, "cancel-payment", "cancel-charge");
         await Payment(provider, cutoffId, "cutoff-payment", "cutoff-charge");
+        using var staff = api.SignedClient(Staff, "staff");
+        await Post(staff, StaffRoute(Branch) + $"/reservations/{cutoffId}/ready", new { }, HttpStatusCode.OK);
         var eligible = await Get(customer, path + "/cancellation");
         Assert.True(eligible["eligible"]!.GetValue<bool>());
         Assert.Equal(5000m, eligible["refundAmount"]!.GetValue<decimal>());
@@ -229,7 +235,7 @@ public sealed class ReservationWorkflowTests : IAsyncLifetime
         clock.Now = WorkflowClock.Start;
         await Post(customer, cutoffPath, new { }, HttpStatusCode.Conflict);
         var unchanged = await Get(customer, CustomerRoute(Branch, cutoffId));
-        Assert.Equal("Paid", Value(unchanged, "status"));
+        Assert.Equal("Ready", Value(unchanged, "status"));
         Assert.Empty(unchanged["refunds"]!.AsArray());
     }
 
@@ -328,6 +334,12 @@ public sealed class ReservationWorkflowTests : IAsyncLifetime
         AssertRefund(cancelled, "charge", "UnsafeOffer", 20000);
         var queued = Assert.Single((await Get(staff, StaffRoute(Branch) + "/reservations")).AsArray());
         Assert.Equal(incident.reason, Value(queued!["safetyIncident"]!, "reason"));
+        var notificationsPath = CustomerRoute(Branch, id) + "/notifications";
+        using var otherCustomer = api.SignedClient(OtherCustomer, "customer");
+        using var denied = await otherCustomer.GetAsync(notificationsPath);
+        Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
+        var notifications = (await Get(customer, notificationsPath)).AsArray();
+        Assert.Equal(new[] { "BranchCancellation", "Ready" }, notifications.Select(item => item!.GetValue<string>()));
         await using var connection = new NpgsqlConnection(databaseConnection);
         await connection.OpenAsync();
         await using var intents = new NpgsqlCommand("""
@@ -344,7 +356,7 @@ public sealed class ReservationWorkflowTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task WindowEndSeparatesReadyNoShowFromUnpreparedBranchFailure()
+    public async Task PreparationStartAndPickupEndSeparateUnpreparedBranchFailureFromReadyNoShow()
     {
         await using var api = NewApi();
         await Seed(api, individual: 2, bags: 1);
@@ -357,7 +369,7 @@ public sealed class ReservationWorkflowTests : IAsyncLifetime
         await Payment(provider, unprepared, "paid-unprepared", "unprepared-charge");
         await Post(staff, StaffRoute(Branch) + $"/reservations/{noShow}/ready", new { }, HttpStatusCode.OK);
 
-        clock.Now = WorkflowClock.Start.AddHours(2);
+        clock.Now = WorkflowClock.Start;
         await Post(staff, StaffRoute(Branch) + $"/reservations/{unprepared}/ready", new { }, HttpStatusCode.Conflict);
         await using (var connection = new NpgsqlConnection(databaseConnection))
         {
@@ -369,6 +381,8 @@ public sealed class ReservationWorkflowTests : IAsyncLifetime
             Assert.Equal("BranchCancellation", await intent.ExecuteScalarAsync());
         }
 
+        Assert.Equal("Ready", Value(await Get(customer, CustomerRoute(Branch, noShow)), "status"));
+        clock.Now = WorkflowClock.Start.AddHours(2);
         var queue = (await Get(staff, StaffRoute(Branch) + "/reservations")).AsArray();
         Assert.Equal(2, queue.Count);
         var missed = await Get(customer, CustomerRoute(Branch, noShow));
@@ -419,6 +433,125 @@ public sealed class ReservationWorkflowTests : IAsyncLifetime
         Assert.Equal(actualHandoverAt, replay!["handover"]!["at"]!.GetValue<DateTimeOffset>());
         Assert.True(replay!["handover"]!["reconciled"]!.GetValue<bool>());
         Assert.Single((await Get(restartedCustomer, CustomerRoute(Branch, id)))["payments"]!.AsArray());
+    }
+
+    [Fact]
+    public async Task ClickCheckoutAndCallbacksAreBoundToTheReservationAndReplayAfterRestart()
+    {
+        string orderId;
+        string lateId;
+        long prepared;
+        long extra;
+        long late;
+        await using (var api = new ApiFactory(databaseConnection, clock, click: true))
+        {
+            await Seed(api, individual: 2, bags: 1);
+            using var customer = api.SignedClient(Customer, "customer");
+            using var outsider = api.SignedClient(OtherCustomer, "customer");
+            using var click = api.CreateClient();
+            orderId = Value(await Create(customer, Guid.NewGuid(), Item()), "id");
+            lateId = Value(await Create(customer, Guid.NewGuid(), Item()), "id");
+            var route = CustomerRoute(Branch, orderId) + "/click-checkout";
+            using var forbidden = await outsider.GetAsync(route);
+            Assert.Equal(HttpStatusCode.NotFound, forbidden.StatusCode);
+            var checkout = new Uri(Value(await Get(customer, route), "url"));
+            Assert.Equal("https://my.click.uz/services/pay", checkout.GetLeftPart(UriPartial.Path));
+            var fields = QueryHelpers.ParseQuery(checkout.Query);
+            Assert.Equal(Guid.Parse(orderId).ToString("N"), fields["transaction_param"].ToString());
+            Assert.Equal("5000.00", fields["amount"].ToString());
+
+            Assert.Equal(-1, ClickError(await ClickCallback(click, orderId, 101, invalidSignature: true)));
+            Assert.Equal(-2, ClickError(await ClickCallback(click, orderId, 101, amount: "4900")));
+            var failed = PrepareId(await ClickCallback(click, orderId, 101));
+            AssertPayment(await Get(customer, CustomerRoute(Branch, orderId)), "1234:101", "Pending");
+            Assert.Equal(-9, ClickError(await ClickCallback(click, orderId, 101, failed, error: -1)));
+            AssertPayment(await Get(customer, CustomerRoute(Branch, orderId)), "1234:101", "Failed");
+
+            prepared = PrepareId(await ClickCallback(click, orderId, 102));
+            Assert.Equal(prepared, PrepareId(await ClickCallback(click, orderId, 102)));
+            Assert.Equal(-6, ClickError(await ClickCallback(click, lateId, 102, prepared)));
+            extra = PrepareId(await ClickCallback(click, orderId, 103));
+            late = PrepareId(await ClickCallback(click, lateId, 104));
+        }
+
+        await using var restarted = new ApiFactory(databaseConnection, clock, click: true);
+        using var provider = restarted.CreateClient();
+        using var owner = restarted.SignedClient(Customer, "customer");
+        Assert.Equal(0, ClickError(await ClickCallback(provider, orderId, 102, prepared)));
+        Assert.Equal(0, ClickError(await ClickCallback(provider, orderId, 102, prepared)));
+        Assert.Equal(0, ClickError(await ClickCallback(provider, orderId, 103, extra)));
+        var order = await Get(owner, CustomerRoute(Branch, orderId));
+        Assert.Equal("Paid", Value(order, "status"));
+        Assert.Equal(3, order["payments"]!.AsArray().Count);
+        AssertPayment(order, "1234:102", "Accepted");
+        AssertRefund(order, "1234:103", "AdditionalCharge");
+
+        clock.Now = clock.Now.AddMinutes(10);
+        Assert.Equal(-9, ClickError(await ClickCallback(provider, lateId, 104)));
+        Assert.Equal(0, ClickError(await ClickCallback(provider, lateId, 104, late)));
+        Assert.Equal(-9, ClickError(await ClickCallback(provider, lateId, 105)));
+        var expired = await Get(owner, CustomerRoute(Branch, lateId));
+        Assert.Equal("Expired", Value(expired, "status"));
+        AssertRefund(expired, "1234:104", "InactiveReservation");
+
+        await using var production = new ApiFactory(databaseConnection, click: true);
+        using var productionClient = production.CreateClient();
+        using var response = await productionClient.PostAsync("/api/v1/payments/click/prepare", null);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task HoldStopsAtTheStartOfThePickupWindow()
+    {
+        await using var api = NewApi();
+        await Seed(api, individual: 2, bags: 1);
+        using var customer = api.SignedClient(Customer, "customer");
+        clock.Now = WorkflowClock.Start.AddMinutes(-5);
+        var order = await Create(customer, Guid.NewGuid(), Item());
+        Assert.Equal(WorkflowClock.Start, order["holdUntil"]!.GetValue<DateTimeOffset>());
+        clock.Now = WorkflowClock.Start;
+        Assert.Equal("Expired", Value(await Get(customer, CustomerRoute(Branch, Value(order, "id"))), "status"));
+        await Post(customer, CustomerRoute(Branch), new { requestId = Guid.NewGuid(), lines = new[] { Item() } }, HttpStatusCode.Conflict);
+    }
+
+    private static async Task<JsonObject> ClickCallback(HttpClient client, string id, long transaction,
+        long? prepareId = null, int error = 0, string amount = "5000.00", bool invalidSignature = false)
+    {
+        const string signedAt = "2030-12-02 17:00:00";
+        var reference = Guid.Parse(id).ToString("N");
+        var action = prepareId.HasValue ? "1" : "0";
+        var providerId = transaction.ToString(CultureInfo.InvariantCulture);
+        var preparation = prepareId?.ToString(CultureInfo.InvariantCulture) ?? "";
+        var payload = providerId + "1234synthetic-click-key" + reference + preparation + amount + action + signedAt;
+        var fields = new Dictionary<string, string>
+        {
+            ["click_trans_id"] = providerId,
+            ["service_id"] = "1234",
+            ["click_paydoc_id"] = providerId,
+            ["merchant_trans_id"] = reference,
+            ["amount"] = amount,
+            ["action"] = action,
+            ["error"] = error.ToString(CultureInfo.InvariantCulture),
+            ["sign_time"] = signedAt,
+            ["sign_string"] = invalidSignature ? new string('0', 32) : Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes(payload)))
+        };
+        if (prepareId.HasValue)
+        {
+            fields["merchant_prepare_id"] = preparation;
+        }
+
+        using var form = new FormUrlEncodedContent(fields);
+        using var response = await client.PostAsync("/api/v1/payments/click/" + (prepareId.HasValue ? "complete" : "prepare"), form);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<JsonObject>())!;
+    }
+
+    private static int ClickError(JsonObject result) => result["error"]!.GetValue<int>();
+
+    private static long PrepareId(JsonObject result)
+    {
+        Assert.Equal(0, ClickError(result));
+        return result["merchant_prepare_id"]!.GetValue<long>();
     }
 
     [Fact]

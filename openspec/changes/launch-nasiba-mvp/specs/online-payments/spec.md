@@ -2,7 +2,7 @@
 
 ### Requirement: Pay online after reserving
 
-The system SHALL hold the selected units and total for a limited payment window ending no later than the applicable pickup or sale cutoff, then accept online payment for that reservation. Only verified provider confirmation for the reserved amount SHALL move an active reservation to paid and awaiting preparation.
+For the first MVP the system SHALL accept online payment through Click. It SHALL hold the selected units and total for up to 10 minutes, ending no later than the original pickup start or any earlier applicable sale cutoff. Only verified provider confirmation for the reserved amount SHALL move an active reservation to paid and awaiting preparation.
 
 #### Scenario: Reserve then pay
 - **WHEN** a customer reserves an Individual Item or Surprise Bag and the payment provider confirms the reserved total online while the hold is active

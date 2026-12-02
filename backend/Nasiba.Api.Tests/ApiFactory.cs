@@ -22,12 +22,14 @@ internal sealed class ApiFactory : WebApplicationFactory<Program>
 
     private readonly TimeProvider fixtureClock;
     private readonly bool reservationTests;
+    private readonly bool clickTests;
 
-    public ApiFactory(string connectionString, TimeProvider? clock = null)
+    public ApiFactory(string connectionString, TimeProvider? clock = null, bool click = false)
     {
         this.connectionString = connectionString;
         fixtureClock = clock ?? new FixtureClock();
         reservationTests = clock is not null;
+        clickTests = click;
         UseKestrel(0);
     }
 
@@ -41,7 +43,11 @@ internal sealed class ApiFactory : WebApplicationFactory<Program>
                 ["Authentication:Authority"] = Issuer,
                 ["Authentication:Audience"] = Audience,
                 ["Reservations:HoldMinutes"] = reservationTests ? "10" : null,
-                ["Reservations:RefundPaidCancellation"] = reservationTests ? "true" : null
+                ["Reservations:RefundPaidCancellation"] = reservationTests ? "true" : null,
+                ["Click:ServiceId"] = clickTests ? "1234" : null,
+                ["Click:MerchantId"] = clickTests ? "2345" : null,
+                ["Click:MerchantUserId"] = clickTests ? "3456" : null,
+                ["Click:Secret"] = clickTests ? "synthetic-click-key" : null
             }));
         builder.ConfigureServices(services =>
         {

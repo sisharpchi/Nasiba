@@ -7,7 +7,7 @@ namespace Nasiba.Api;
 
 internal sealed class InventoryDatabase(NpgsqlDataSource dataSource, TimeProvider clock)
 {
-    private static readonly string[] Migrations = ["001_branch_inventory.sql", "002_reservations.sql"];
+    private static readonly string[] Migrations = ["001_branch_inventory.sql", "002_reservations.sql", "003_click_shop.sql"];
 
     public async Task Migrate(CancellationToken cancellationToken)
     {
@@ -69,6 +69,13 @@ internal sealed class InventoryDatabase(NpgsqlDataSource dataSource, TimeProvide
             """);
         BindState(command, state);
         return await command.ExecuteNonQueryAsync(cancellationToken) == 1;
+    }
+
+    public async Task<Guid?> FindReservationBranch(Guid reservationId, CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.CreateCommand("SELECT branch_id FROM reservations WHERE reservation_id = @id");
+        command.Parameters.AddWithValue("id", reservationId);
+        return await command.ExecuteScalarAsync(cancellationToken) as Guid?;
     }
 
     public async Task<BranchInventory?> Read(Guid branchId, CancellationToken cancellationToken)
