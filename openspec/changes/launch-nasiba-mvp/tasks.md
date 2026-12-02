@@ -107,7 +107,7 @@ Follow the [delivery workflow](../../../docs/engineering/git-and-releases.md). U
   - Review phone and desktop layouts with two labeled examples. Show package size and expiry for an Individual Item and variable contents for a Surprise Bag.
   - Show how to find food, reserve, pay online and collect after readiness in the published window using the in-app QR. Review the pilot status, coverage and partner action.
   - Record the approved copy and mockup links against public-landing. Show pilot status when a verified app download destination is unavailable.
-  - **Evidence** — [Mobile and desktop mockups with proposed copy](../../../docs/design/landing/README.md) are ready for review. Founder approval, confirmed pilot coverage, and a Nasiba-owned partner contact remain open.
+  - **Evidence** — [Mobile and desktop mockups with proposed copy](../../../docs/design/landing/README.md) were approved on December 2, 2026 for implementation with the preparation status. Confirmed pilot coverage and a Nasiba-owned partner contact remain open.
 
 - [ ] 5.2 [#11](https://github.com/sisharpchi/Nasiba/issues/11) — Build and verify the public React page.
   - **Owner** — React / copy.
@@ -115,7 +115,7 @@ Follow the [delivery workflow](../../../docs/engineering/git-and-releases.md). U
   - Implement the approved page for both offer types and the reserve, pay and pickup sequence. Open the partner action and confirm it reaches the agreed destination.
   - Verify phone and desktop layouts, keyboard navigation, visible focus, text contrast and descriptive links. Check a pending release shows its status and a released app links to the verified store destination.
   - Add the React CI job with this scaffold if it is the first runnable React project. Record the passing job under #2.
-  - **Evidence** — Attach browser results and viewport evidence, the verified destination and the passing React build and tests. Record publication approval separately.
+  - **Evidence** — [React implementation and verification commands](../../../landing/README.md) cover both offer types, mobile and desktop layouts, accessibility, and pending and configured download states. Confirm the live partner destination and public coverage before publication.
 
 ## 6. G6 · Pilot readiness and results
 
