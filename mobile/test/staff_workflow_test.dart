@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/io_client.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nasiba/discovery_repository.dart';
 import 'package:nasiba/main.dart';
 import 'package:nasiba/staff_page.dart';
 import 'package:nasiba/staff_repository.dart';
@@ -117,6 +118,40 @@ void main() {
     await _tap(tester, find.text('Non to‘plami'), request: true);
     expect(publicOffer('Kefir · Mavjud 2'), findsOneWidget);
     expect(publicOffer('Non to‘plami · Mavjud 4'), findsOneWidget);
+
+    await tester.runAsync(() async {
+      await tester.pumpWidget(
+        NasibaApp(
+          key: const ValueKey('customer-discovery'),
+          discovery: DiscoveryRepository(
+            Uri.parse(api!),
+            IOClient(_LocalHttp().createHttpClient(null)),
+          ),
+        ),
+      );
+      final watchdog = Stopwatch()..start();
+      while (find.byType(LinearProgressIndicator).evaluate().isNotEmpty &&
+          watchdog.elapsed < const Duration(seconds: 20)) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await tester.pump();
+      }
+    });
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('manual-area')),
+      'Chilonzor',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Kefir'), findsOneWidget);
+    expect(find.text('Non to‘plami'), findsOneWidget);
+    expect(find.textContaining('Mavjud 2'), findsOneWidget);
+    expect(find.textContaining('Mavjud 4'), findsOneWidget);
+    await tester.tap(find.text('Kefir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hajmi · 500 ml'), findsOneWidget);
+    expect(find.text('Yaroqlilik sanasi · 2030-12-02'), findsOneWidget);
+    expect(find.textContaining(interval), findsOneWidget);
+    expect(find.text('10 Example Street, Chilonzor'), findsOneWidget);
   });
 
   testWidgets('shows setup instructions in Uzbek when API is unconfigured', (
