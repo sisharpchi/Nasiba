@@ -87,3 +87,14 @@ The walkthrough verifies the package confirmation interaction with synthetic dat
 `ClickCheckoutAndCallbacksAreBoundToTheReservationAndReplayAfterRestart` exercises Click checkout ownership, signed Prepare and Complete requests, rejection of the wrong amount or preparation, retry after failure, replay, late payment and a separate extra charge. `HoldStopsAtTheStartOfThePickupWindow` verifies that the hold ends at pickup start even when fewer than 10 minutes remain.
 
 Live Click payment and refund execution, Flutter notification presentation, and Flutter QR display and scanning remain part of #7 and #9. No physical-device or live-provider evidence was collected for these tests.
+## Customer discovery
+
+The Flutter customer entry point loads `GET /api/v1/offers` without a staff token. Its manual area field matches published branch names and addresses. The public API currently supplies branch addresses rather than a separate district catalog.
+
+| Scenario | Evidence |
+| --- | --- |
+| Both offer types and manual area search | The Flutter fixture publishes 3 kefir units and 4 bags, moves one kefir unit into bag allocation, then opens the customer view against the same PostgreSQL-backed API. Searching Chilonzor shows 2 kefir units and 4 bags. |
+| Packaged item and bag details | The shared API fixture verifies kefir size, expiry, branch address, and dated pickup window. Widget coverage verifies bag category, quantity, price, variable contents, allergens, address, and pickup window. |
+| Filters and service states | Widget coverage exercises manual area, offer type and category filters, loading, empty results, failed refresh with the previous address visible, quantity changes, and an offer removed during refresh. |
+
+The D09 provider selection is needed for pins and directions. Installed-device location permission denial and behavior with an unavailable map remain pending.

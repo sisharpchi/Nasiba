@@ -88,7 +88,7 @@ Follow the [delivery workflow](../../../docs/engineering/git-and-releases.md). U
   - Show both offer types and their quantities for one branch in the list and on the map. Check area selection and type and category filters. With location denied, selecting the area manually still finds its offers.
   - For a packaged item show size, price, expiry and units. For a bag show category, count, variable contents and available allergen information. Both show the address, directions and exact pickup date and interval.
   - Exercise loading, empty results, offline and changed availability. Verify that the list and address remain usable when the map is unavailable.
-  - **Evidence** — Attach Flutter widget or integration results for nearby-discovery and identify any device-only permission checks.
+  - **Evidence** — [Discovery verification](../../../docs/engineering/testing.md#customer-discovery) covers the map-independent Flutter path and shared PostgreSQL-backed API. The D09 map and directions choice, map fallback, and installed-device location permission checks remain open.
 
 - [ ] 4.2 [#9](https://github.com/sisharpchi/Nasiba/issues/9) — Verify the customer and staff device journey.
   - **Owner** — Flutter/Dart.

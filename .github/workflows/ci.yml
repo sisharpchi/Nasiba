@@ -113,7 +113,10 @@ jobs:
         run: |
           dart format --output=none --set-exit-if-changed lib test
           flutter analyze --no-pub
-      - name: Test Flutter staff workflow with coverage against the shared API
+      - name: Test Flutter discovery loading, filters and refresh
+        working-directory: mobile
+        run: flutter test --no-pub --coverage test/discovery_test.dart
+      - name: Test Flutter staff and discovery workflows against the shared API
         working-directory: backend
         run: dotnet test Nasiba.Api.Tests --configuration Release --filter FullyQualifiedName~FlutterStaffWorkflowUsesTheSharedInventoryApi
         env:

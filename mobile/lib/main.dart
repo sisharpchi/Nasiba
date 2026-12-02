@@ -4,6 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:http/http.dart' as http;
+
+import 'discovery_page.dart';
+import 'discovery_repository.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/generated/app_localizations.dart';
@@ -34,14 +38,18 @@ void main() {
       repository: hasApi && hasBranch
           ? StaffRepository(base, branch, http.Client())
           : null,
+      discovery: hasApi && !hasBranch
+          ? DiscoveryRepository(base, http.Client())
+          : null,
     ),
   );
 }
 
 class NasibaApp extends StatefulWidget {
-  const NasibaApp({super.key, this.repository});
+  const NasibaApp({super.key, this.repository, this.discovery});
 
   final StaffRepository? repository;
+  final DiscoveryRepository? discovery;
 
   @override
   State<NasibaApp> createState() => _NasibaAppState();
@@ -56,6 +64,7 @@ class _NasibaAppState extends State<NasibaApp> {
   void dispose() {
     _model?.dispose();
     widget.repository?.client.close();
+    widget.discovery?.client.close();
     super.dispose();
   }
 
@@ -79,6 +88,8 @@ class _NasibaAppState extends State<NasibaApp> {
       ),
       home: _model != null
           ? StaffPage(model: _model)
+          : widget.discovery != null
+          ? DiscoveryPage(repository: widget.discovery!)
           : Builder(
               builder: (context) => Scaffold(
                 body: Center(

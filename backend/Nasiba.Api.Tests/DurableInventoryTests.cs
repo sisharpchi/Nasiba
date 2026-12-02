@@ -149,7 +149,7 @@ public sealed class DurableInventoryTests : IAsyncLifetime
     private static async Task CreateWorkflowBranch(HttpClient pilot, Guid id, string name, Guid staff)
     {
         using var response = await pilot.PutAsJsonAsync($"/api/v1/operations/branches/{id}",
-            new { name, address = "10 Example Street", timeZoneId = "Asia/Tashkent", staff = new[] { staff } });
+            new { name, address = "10 Example Street, Chilonzor", timeZoneId = "Asia/Tashkent", staff = new[] { staff } });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
