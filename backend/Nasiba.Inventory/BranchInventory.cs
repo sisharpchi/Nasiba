@@ -15,6 +15,7 @@ public sealed class BranchInventory
     private readonly Dictionary<DateOnly, (TimeOnly Opens, TimeOnly Closes)> openingHours = new();
     private readonly Dictionary<DateOnly, PickupWindow> pickupWindows = new();
     private readonly Dictionary<BatchKey, PublishedBatch> batches = new();
+    private readonly Dictionary<string, CatalogProduct> catalog = new(StringComparer.Ordinal);
     private readonly Dictionary<Guid, PublishedBag> bags = new();
     private readonly Dictionary<(BatchKey Batch, Guid Bag), int> transferredUnits = new();
     private readonly List<OfferChange> offerChanges = new();
@@ -55,6 +56,11 @@ public sealed class BranchInventory
             inventory.batches.Add(batch.Key, batch.Offer);
         }
 
+        foreach (var product in state.Catalog)
+        {
+            inventory.catalog.Add(product.Barcode, product);
+        }
+
         foreach (var bag in state.Bags)
         {
             inventory.bags.Add(bag.Id, bag.Offer);
@@ -80,7 +86,51 @@ public sealed class BranchInventory
                 batches.Select(entry => new BatchState(entry.Key, entry.Value)).ToArray(),
                 bags.Select(entry => new BagState(entry.Key, entry.Value)).ToArray(),
                 transferredUnits.Select(entry => new StockTransfer(entry.Key.Batch, entry.Key.Bag, entry.Value)).ToArray(),
-                [.. offerChanges]);
+                [.. offerChanges])
+            {
+                Catalog = [.. catalog.Values]
+            };
+        }
+    }
+
+    internal CatalogProduct? FindProduct(Guid staffId, string barcode)
+    {
+        RequireAssignedStaff(staffId);
+        ValidateBarcode(barcode);
+        lock (inventoryLock)
+        {
+            return catalog.GetValueOrDefault(barcode);
+        }
+    }
+
+    internal bool RegisterProduct(Guid staffId, CatalogProduct product)
+    {
+        RequireAssignedStaff(staffId);
+        ValidateBarcode(product.Barcode);
+        ArgumentException.ThrowIfNullOrWhiteSpace(product.Name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(product.Category);
+        ArgumentException.ThrowIfNullOrWhiteSpace(product.Size);
+        lock (inventoryLock)
+        {
+            if (catalog.TryAdd(product.Barcode, product))
+            {
+                return true;
+            }
+
+            if (catalog[product.Barcode] != product)
+            {
+                throw new InvalidOperationException("The barcode is already registered for this branch.");
+            }
+
+            return false;
+        }
+    }
+
+    private static void ValidateBarcode(string barcode)
+    {
+        if (barcode.Length is < 1 or > 32 || barcode.Any(character => !char.IsAsciiDigit(character)))
+        {
+            throw new ArgumentException("Supply a barcode with 1 to 32 ASCII digits.", nameof(barcode));
         }
     }
 

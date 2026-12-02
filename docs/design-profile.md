@@ -1,6 +1,6 @@
 # Nasiba Design Profile
 
-Initial direction. The proposed UI language is Uzbek in Latin script. The brand should feel warm, local, and clear. Nasiba helps people reserve discounted food nearby and pick it up. The proposed visual direction uses a warm neutral background, dark green for primary actions, and real product photography. Review type, colors, and the logo in the mockups.
+Initial direction. The MVP UI uses Uzbek in Latin script. The brand should feel warm, local, and clear. Nasiba helps people reserve discounted food nearby and pick it up. The proposed visual direction uses a warm neutral background, dark green for primary actions, and real product photography. Review type, colors, and the logo in the mockups.
 
 ## Flutter Mobile Screens
 

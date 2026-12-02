@@ -20,6 +20,8 @@ All paths are relative to `/api/v1`. JSON fields use camel case and identifiers 
 | `PUT /operations/branches/{branchId}` | Operator | `name`, `address`, `timeZoneId`, `staff` (UUID array), and optional `latitude` and `longitude` together. Returns `201` when created, or `409` if the ID already exists. |
 | `PUT /operations/branches/{branchId}/staff` | Operator | `staff` replaces the assignment list. Returns `204`. |
 | `GET /staff/branches/{branchId}/inventory` | Assigned staff | `200` with `branch`, `openingHours`, `windows`, `batches`, `bags`, `transfers`, and `changes`. This includes paused offers and zero quantities. |
+| `GET /staff/branches/{branchId}/catalog/{barcode}` | Assigned staff | `200` with `barcode`, `name`, `category`, `size`, and optional `allergenInformation`. Returns `404` for a product absent from the branch catalog. |
+| `PUT /staff/branches/{branchId}/catalog/{barcode}` | Assigned staff | `name`, `category`, `size`, and optional `allergenInformation`. Returns `201` when created, `200` for an identical retry, or `409` when the existing entry differs. |
 | `PUT /staff/branches/{branchId}/opening-hours` | Assigned staff | `date`, `opens`, `closes`. Returns `204`. |
 | `PUT /staff/branches/{branchId}/pickup-windows` | Assigned staff | `date`, `start`, `end`, within that date's branch hours. Returns `204`. |
 | `POST /staff/branches/{branchId}/batches` | Assigned staff | `batch`, `details`, `total`, `allocated`, `unitPrice`. Returns `201`. |
@@ -31,6 +33,8 @@ All paths are relative to `/api/v1`. JSON fields use camel case and identifiers 
 | `POST /staff/branches/{branchId}/transfers` | Assigned staff | `batch` and `bagId`. Returns `204` when one available unit moves into the bag allocation. The prepared bag count stays the same. |
 
 A `branch` contains `id`, `name`, `address`, `timeZoneId`, `latitude`, and `longitude`. A `batch` contains `barcode` and `expiryDate`. `details` contains `name`, `pickupDate`, `safeCutoff`, and optional `category`, `size`, and `allergenInformation`. Both public offer types include `details`, `pickup` (the date, start, and end), `available`, and `unitPrice`. Individual offers include `batch`, and surprise bags include `id`.
+
+The catalog stores product metadata within the branch inventory transaction. It accepts 1–32 ASCII digits and preserves leading zeros. The staff app uses the catalog metadata for batch publication and asks staff to confirm the expiry date read from the package. Expiry stays on the batch. Previously saved branches load with an empty catalog until staff register products.
 
 Staff batches are returned as `{ key, offer }` and bags as `{ id, offer }`. Each `offer` contains `details`, `stock`, and `paused`. Batch stock includes `total`, `available`, `reserved`, and `unitPrice`. Bag stock includes `available` and `unitPrice`. Transfers include `batch`, `bagId`, and `quantity`. Changes include `recordedAt`, `staffId`, `batch` or `bagId`, `unitPrice`, `available`, and `paused`.
 

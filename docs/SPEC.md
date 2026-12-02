@@ -9,7 +9,7 @@ A customer finds discounted food at a nearby branch, reserves the desired quanti
 - **Flutter/Dart mobile app.** List and map, offer type and category filters, directions to the branch, offer details, reservations, online payment, status, and pickup QR codes.
 - **.NET 10 backend.** A shared HTTP API manages branches, offers, batches, allocations, reservations, payments, handovers and permissions. A transactional database preserves these records across restarts and coordinates changes from different clients and API instances.
 - **React public landing page.** Explains Nasiba, both offer types, pickup, pilot coverage, and how to become a partner. The public site directs visitors to the mobile app to reserve during the pilot.
-- **Partner workflow.** Publish items and bags, update inventory, prepare reservations, scan customer pickup QR codes, and report incidents. A role-specific area in the Flutter app is proposed for the MVP.
+- **Partner workflow.** In a role-specific area of the Flutter app, branch staff publish items and bags, update inventory, prepare reservations, scan customer pickup QR codes, and report incidents. The MVP UI uses Uzbek in Latin script.
 - **Later changes.** ERP/POS integration, delivery, multi-branch orders, and a Telegram Mini App. The pilot will help determine which of these to pursue.
 
 ## 3. Roles
@@ -37,7 +37,7 @@ Both offer types appear on the same map and list. A branch can publish both. Dis
 | ID | Rule |
 | --- | --- |
 | NAS-01 | An offer belongs to a specific branch. The customer sees the address, directions, price, available quantity, and pickup window. Customers can select an area without granting location access. |
-| NAS-02 | Batches with the same barcode and different expiry dates are handled separately. The EAN identifies the product. Staff verify the date on the package. |
+| NAS-02 | Staff look up the product by barcode and may register an unknown product in the branch catalog. Staff verify the date on the package before publication. Batches with the same barcode and different expiry dates are handled separately. |
 | NAS-03 | Public availability reflects the allocation open for reservation. At any given time, a physical unit can be in either the Nasiba allocation or the walk-in inventory. |
 | NAS-04 | Only available, unreserved units may move from an individual offer into a bag. A unit can belong to only one of those allocations at a time. Standalone bakery bag offers count prepared bags. |
 | NAS-05 | A successful request reserves all selected units together. Insufficient stock causes the entire request to fail. A retry of the same request returns the original reservation. |

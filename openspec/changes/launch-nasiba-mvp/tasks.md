@@ -42,13 +42,13 @@ Follow the [delivery workflow](../../../docs/engineering/git-and-releases.md). U
   - In the 20-unit fixture, publish 3 allocated units and 4 prepared bags. Transfer one available unit and verify 2 individual units remain.
   - **Evidence** — [PR #20](https://github.com/sisharpchi/Nasiba/pull/20) and the [publication tests](https://github.com/sisharpchi/Nasiba/blob/main/docs/engineering/testing.md#branch-publication-tests) record 17 passing backend tests at merge.
 
-- [ ] 2.3 [#5](https://github.com/sisharpchi/Nasiba/issues/5) — Verify the staff listing and stock workflow.
+- [x] 2.3 [#5](https://github.com/sisharpchi/Nasiba/issues/5) — Verify the staff listing and stock workflow.
   - **Owner** — Partner workflow / backend.
   - **Prerequisites** — #4 supplies branch publishing. #23 supplies the shared API for the integrated workflow check. The founder and technical owner confirm the staff surface under D06. If it uses Flutter, confirm the applicable D09 SDK pin and D12 UI language for the first mockup.
   - Through the agreed staff surface, set the branch-local date and pickup interval, publish a refrigerated item and a bag, adjust stock and inspect the resulting customer-facing quantities.
   - Enter an unknown barcode, add the product to the catalog, verify the package expiry and publish its batch. Deny access to another branch’s stock.
   - Record the staff steps and outcomes using synthetic data, including the branch, window and resulting allocations.
-  - **Evidence** — Attach the workflow check or recording and the test results for the agreed surface to the PR.
+  - **Evidence** — The [Flutter workflow check](../../../docs/engineering/testing.md#partner-listing-and-stock-workflow-evidence) runs the agreed staff UI against the shared API and records the synthetic branch, package expiry confirmation, pickup window, public quantities, and wrong-branch denial.
 
 - [x] 2.4 [#23](https://github.com/sisharpchi/Nasiba/issues/23) — Add the durable backend API and shared inventory storage.
   - **Owner** — Backend / technical owner.

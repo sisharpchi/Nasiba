@@ -26,6 +26,21 @@ internal static class InventoryEndpoints
 
         var staff = app.MapGroup("/api/v1/staff/branches/{branchId:guid}").RequireAuthorization("AssignedStaff");
         staff.MapGet("/inventory", ReadStaffInventory);
+        staff.MapGet("/catalog/{barcode}", async (Guid branchId, string barcode, ClaimsPrincipal user,
+            InventoryDatabase database, CancellationToken ct) =>
+        {
+            var branch = await database.Read(branchId, ct);
+            return branch is null ? Results.NotFound() : Apply(() =>
+                branch.FindProduct(StaffId(user), barcode) is { } product ? Results.Ok(product) : Results.NotFound());
+        });
+        staff.MapPut("/catalog/{barcode}", (Guid branchId, string barcode, RegisterProductRequest request,
+            ClaimsPrincipal user, InventoryDatabase database, CancellationToken ct) => Change(database, branchId, user,
+            (branch, staffId) =>
+            {
+                var product = new CatalogProduct(barcode, request.Name, request.Category, request.Size, request.AllergenInformation);
+                var created = branch.RegisterProduct(staffId, product);
+                return Results.Json(product, statusCode: created ? StatusCodes.Status201Created : StatusCodes.Status200OK);
+            }, ct));
         staff.MapPut("/opening-hours", (Guid branchId, SetHoursRequest request, ClaimsPrincipal user,
             InventoryDatabase database, CancellationToken ct) => Change(database, branchId, user, (branch, staffId) =>
         {
